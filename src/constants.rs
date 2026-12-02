@@ -124,11 +124,13 @@ pub enum TipoTijolo {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum TipoPowerUp {
-    RaqueteLarga,
-    RaquetePequena,
-    VelocidadeLenta,
-    VidaExtra,
-    Multibola,
+    RaqueteLarga,   // A = Alargamento da raquete
+    RaquetePequena, // R = Redução da raquete
+    VelocidadeLenta, // S = Velocidade lenta (slow motion bola)
+    VidaExtra,      // V = Vida extra
+    Multibola,      // M = Multiball (3 bolas)
+    BolaDestruidora, // D = Bola destruidora (passa através de tijolos)
+    Canhao,         // C = Canhão (disparar projéteis)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -148,3 +150,25 @@ pub const INIMIGO_DESCIDA_DISTANCIA: f32 = 20.0;
 
 // Bomba: tempo de atordoamento da raquete (segundos)
 pub const BOMBA_TEMPO_ATORDOAMENTO: f32 = 2.5;
+
+// -----------------------------------------------------------------------------
+// Power-ups: duração, velocidade de queda e letras identificativas
+// -----------------------------------------------------------------------------
+pub const POWERUP_RAIO: f32 = 8.0;
+pub const POWERUP_VELOCIDADE_QUEDA: f32 = 100.0;
+
+// Duração dos power-ups temporários (segundos)
+pub const POWERUP_DURACAO_PADRAO: f32 = 8.0;
+
+// Letras identificativas dentro das cápsulas
+pub const LETRA_MULTIBOLA: char = 'M';  // M = Multiball (3 bolas)
+pub const LETRA_ALARGAMENTO: char = 'A'; // A = Alargamento da raquete
+pub const LETRA_DESTRUIDORA: char = 'D'; // D = Bola destruidora (passa através)
+pub const LETRA_CANHAO: char = 'C';      // C = Canhão (disparar projéteis)
+pub const LETRA_VIDA_EXTRA: char = 'V';  // V = Vida extra
+pub const LETRA_VELOCIDADE: char = 'S';  // S = Velocidade lenta (slow motion)
+
+// Canhão: projéteis
+pub const CANHAO_PROJETIL_RAIO: f32 = 3.0;
+pub const CANHAO_PROJETIL_VELOCIDADE: f32 = 250.0;
+pub const CANHAO_TEMPO_RECARGA: f32 = 0.4; // segundos entre disparos

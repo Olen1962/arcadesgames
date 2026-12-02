@@ -1,9 +1,9 @@
 //! # powerups.rs
-//! Cápsulas que caem dos tijolos destruídos e aplicam melhorias à raquete/bola.
+//! Cápsulas que caem dos tijolos destruídos com letras identificativas dentro.
+//! Letras: M=Multiball, A=Alargamento, D=Bola Destruidora, C=Canhão, V=Vida, S=Velocidade Lenta
 
 use crate::constants::*;
 use crate::paddle::Paddle;
-use crate::ball::Ball;
 use eframe::egui;
 
 pub struct PowerUp {
@@ -12,6 +12,8 @@ pub struct PowerUp {
     pub tipo: TipoPowerUp,
     pub ativo: bool,
     pub raio: f32,
+    pub letra: char,
+    pub cor: egui::Color32,
 }
 
 impl PowerUp {
@@ -19,12 +21,24 @@ impl PowerUp {
         let vel_x = (*seed as f32).sin() * 40.0 - 20.0;
         *seed = seed.wrapping_mul(1103515245).wrapping_add(12345);
 
+        let (letra, cor) = match tipo {
+            TipoPowerUp::Multibola => ('M', egui::Color32::from_rgb(0xFF, 0xE4, 0x5C)),
+            TipoPowerUp::RaqueteLarga => ('A', egui::Color32::from_rgb(0x2E, 0xC2, 0x7E)),
+            TipoPowerUp::VelocidadeLenta => ('S', egui::Color32::from_rgb(0x78, 0xAE, 0xED)),
+            TipoPowerUp::VidaExtra => ('V', egui::Color32::from_rgb(0xF6, 0x61, 0x51)),
+            TipoPowerUp::BolaDestruidora => ('D', egui::Color32::from_rgb(0xE0, 0x1B, 0x24)),
+            TipoPowerUp::Canhao => ('C', egui::Color32::from_rgb(0xFF, 0xD7, 0x00)),
+            TipoPowerUp::RaquetePequena => ('R', egui::Color32::from_rgb(0xD5, 0x61, 0x99)),
+        };
+
         Self {
             pos,
-            vel: egui::Vec2::new(vel_x, 120.0),
+            vel: egui::Vec2::new(vel_x, POWERUP_VELOCIDADE_QUEDA),
             tipo,
             ativo: true,
-            raio: 7.0,
+            raio: POWERUP_RAIO,
+            letra,
+            cor,
         }
     }
 
@@ -32,30 +46,50 @@ impl PowerUp {
         self.pos += self.vel * dt;
     }
 
-    pub fn desenhar(&self, painter: &egui::Painter, cursor: egui::Pos2, cores: &Cores) {
+    pub fn desenhar(&self, painter: &egui::Painter, offset: egui::Pos2) {
         if !self.ativo {
             return;
         }
 
-        let centro = cursor + self.pos.to_vec2();
-        let cor = match self.tipo {
-            TipoPowerUp::RaqueteLarga => cores.powerup_raquete_larga,
-            TipoPowerUp::RaquetePequena => cores.powerup_raquete_pequena,
-            TipoPowerUp::VelocidadeLenta => cores.powerup_velocidade_lenta,
-            TipoPowerUp::VidaExtra => cores.powerup_vida_extra,
-            TipoPowerUp::Multibola => cores.powerup_multibola,
-        };
+        let centro = offset + self.pos.to_vec2();
 
         // Sombra
         let sombra = centro + egui::Vec2::new(1.0, 1.0);
         painter.circle_filled(sombra, self.raio, egui::Color32::from_rgba_unmultiplied(0, 0, 0, 80));
 
-        // Corpo
-        painter.circle_filled(centro, self.raio, cor);
+        // Cápsula principal (círculo com cor do tipo)
+        painter.circle_filled(centro, self.raio, self.cor);
         painter.circle_stroke(
             centro,
             self.raio,
-            egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
+            egui::Stroke::new(1.5_f32, egui::Color32::WHITE),
+        );
+
+        // Letra identificativa no centro
+        let letra_str = self.letra.to_string();
+        let galley = painter.layout_no_wrap(
+            letra_str,
+            egui::FontId::new(14.0, egui::FontFamily::Proportional),
+            egui::Color32::BLACK,
+        );
+        let tamanho_letra = galley.size();
+        let pos_letra = egui::Pos2::new(
+            centro.x - tamanho_letra.x * 0.5,
+            centro.y - tamanho_letra.y * 0.5 + 1.0,
+        );
+        painter.galley(pos_letra, galley, egui::Color32::BLACK);
+
+        // Brilho pulsante (anel externo)
+        let tempo = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs_f32())
+            .unwrap_or(0.0);
+        let pulsar = (tempo * 5.0).sin();
+        let brilho_raio = self.raio + 2.0 + pulsar.abs() * 2.0;
+        painter.circle_stroke(
+            centro,
+            brilho_raio,
+            egui::Stroke::new(1.0_f32, egui::Color32::from_rgba_unmultiplied(255, 255, 255, 150)),
         );
     }
 
@@ -63,27 +97,8 @@ impl PowerUp {
         if !self.ativo {
             return false;
         }
-        (self.pos - paddle.rect.center()).length() < self.raio + RAQUETE_ALTURA * 0.5
-    }
-
-    pub fn aplicar(&self, paddle: &mut Paddle, ball: &mut Ball, vidas: &mut i32) {
-        match self.tipo {
-            TipoPowerUp::RaqueteLarga => {
-                paddle.set_largura(paddle.largura_base * 1.5);
-            }
-            TipoPowerUp::RaquetePequena => {
-                paddle.set_largura(paddle.largura_base * 0.6);
-            }
-            TipoPowerUp::VelocidadeLenta => {
-                ball.vel *= 0.6;
-            }
-            TipoPowerUp::VidaExtra => {
-                *vidas += 1;
-            }
-            TipoPowerUp::Multibola => {
-                ball.vel *= 1.2;
-            }
-        }
+        let centro_paddle = paddle.rect.center();
+        (self.pos - centro_paddle).length() < self.raio + RAQUETE_ALTURA * 0.5
     }
 }
 
@@ -108,20 +123,17 @@ impl PowerUps {
         }
     }
 
-    pub fn desenhar_todos(&self, painter: &egui::Painter, cursor: egui::Pos2, cores: &Cores) {
+    pub fn desenhar_todos(&self, painter: &egui::Painter, offset: egui::Pos2) {
         for pu in self.items.iter() {
-            pu.desenhar(painter, cursor, cores);
+            pu.desenhar(painter, offset);
         }
     }
 
-    pub fn verificar_apanha_todos(
-        &mut self,
-        paddle: &Paddle,
-    ) -> Option<(TipoPowerUp, usize)> {
-        for (idx, pu) in self.items.iter_mut().enumerate() {
+    pub fn verificar_apanha_todos(&mut self, paddle: &Paddle) -> Option<TipoPowerUp> {
+        for pu in self.items.iter_mut() {
             if pu.ativo && pu.verificar_apanha(paddle) {
                 pu.ativo = false;
-                return Some((pu.tipo, idx));
+                return Some(pu.tipo);
             }
         }
         None

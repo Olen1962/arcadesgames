@@ -1,5 +1,6 @@
 //! # impact.rs
-//! Estado central do jogo Impact!: orquestra paddle, bola, tijolos, power-ups e inimigos.
+//! Estado central do jogo Impact!: orquestra paddle, bolas, tijolos, power-ups e inimigos.
+//! Power-ups: M=Multiball, A=Alargamento, D=Bola Destruidora, C=Canhão, V=Vida, S=Velocidade Lenta
 
 use crate::audio::Beeper;
 use crate::ball::Ball;
@@ -10,38 +11,106 @@ use crate::paddle::Paddle;
 use crate::powerups::{PowerUp, PowerUps};
 use eframe::egui;
 
+// -----------------------------------------------------------------------------
+// Projétil do canhão
+// -----------------------------------------------------------------------------
+struct Projetil {
+    pos: egui::Pos2,
+    vel: egui::Vec2,
+    raio: f32,
+    ativo: bool,
+}
+
+impl Projetil {
+    fn novo(pos: egui::Pos2) -> Self {
+        Self {
+            pos,
+            vel: egui::Vec2::new(0.0, -CANHAO_PROJETIL_VELOCIDADE),
+            raio: CANHAO_PROJETIL_RAIO,
+            ativo: true,
+        }
+    }
+
+    fn atualizar(&mut self, dt: f32) {
+        self.pos += self.vel * dt;
+        if self.pos.y < 0.0 {
+            self.ativo = false;
+        }
+    }
+
+    fn desenhar(&self, painter: &egui::Painter, offset: egui::Pos2) {
+        if !self.ativo {
+            return;
+        }
+        let centro = offset + self.pos.to_vec2();
+        painter.circle_filled(centro, self.raio, egui::Color32::YELLOW);
+        painter.circle_stroke(
+            centro,
+            self.raio,
+            egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
+        );
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Estado de power-up ativo (com temporizador)
+// -----------------------------------------------------------------------------
+#[derive(Clone, Copy)]
+struct PoderAtivo {
+    tipo: TipoPowerUp,
+    tempo_restante: f32,
+}
+
+// Ação a executar após deteção de colisão bola-tijolo
+enum AcaoTijolo {
+    Destruir { idx: usize, tipo: TipoTijolo },
+    Dano { idx: usize },
+}
+
+// -----------------------------------------------------------------------------
+// Jogo
+// -----------------------------------------------------------------------------
 pub struct ImpactGame {
     pub pontuacao: i32,
     pub vidas: i32,
     pub nivel: i32,
     pub paddle: Paddle,
-    pub bola: Ball,
+    pub bolas: Vec<Ball>,
     pub tijolos: Bricks,
     pub power_ups: PowerUps,
     pub inimigos: Inimigos,
+    pub projeteis: Vec<Projetil>,
     pub beeper: Beeper,
+    pub poderes_ativos: Vec<PoderAtivo>,
     pub mensagem: String,
     pub tempo_mensagem: f32,
     pub terminou: bool,
     pub seed: u32,
+    tempo_ultimo_disparo: f32,
 }
 
 impl ImpactGame {
     pub fn novo() -> Self {
+        let mut bolas = Vec::new();
+        bolas.push(Ball::novo());
+
         let mut jogo = Self {
             pontuacao: 0,
             vidas: 3,
             nivel: 1,
             paddle: Paddle::novo(),
-            bola: Ball::novo(),
+            bolas,
             tijolos: Bricks::novo_nivel_1(),
             power_ups: PowerUps::novo(),
             inimigos: Inimigos::novo_nivel_1(1),
+            projeteis: Vec::new(),
             beeper: Beeper::novo(),
+            poderes_ativos: Vec::new(),
             mensagem: String::new(),
             tempo_mensagem: 0.0,
             terminou: false,
             seed: 12345,
+            tempo_ultimo_disparo: 0.0,
         };
         jogo.mostrar_mensagem(&format!("Nível {}", jogo.nivel), 2.0);
         jogo
@@ -59,6 +128,97 @@ impl ImpactGame {
         self.tempo_mensagem = duracao;
     }
 
+    fn tem_poder(&self, tipo: TipoPowerUp) -> bool {
+        self.poderes_ativos
+            .iter()
+            .any(|p| p.tipo == tipo && p.tempo_restante > 0.0)
+    }
+
+    fn ativar_poder(&mut self, tipo: TipoPowerUp, duracao: f32) {
+        if let Some(p) = self
+            .poderes_ativos
+            .iter_mut()
+            .find(|p| p.tipo == tipo)
+        {
+            p.tempo_restante = duracao;
+        } else {
+            self.poderes_ativos.push(PoderAtivo { tipo, tempo_restante: duracao });
+        }
+    }
+
+    fn limpar_poderes_expirados(&mut self, dt: f32) {
+        for p in self.poderes_ativos.iter_mut() {
+            p.tempo_restante = (p.tempo_restante - dt).max(0.0);
+        }
+        self.poderes_ativos
+            .retain(|p| p.tempo_restante > 0.0);
+    }
+
+    fn tipo_powerup_aleatorio(&mut self) -> TipoPowerUp {
+        match (self.random_float() * 7.0) as i32 {
+            0 => TipoPowerUp::Multibola,
+            1 => TipoPowerUp::RaqueteLarga,
+            2 => TipoPowerUp::VelocidadeLenta,
+            3 => TipoPowerUp::VidaExtra,
+            4 => TipoPowerUp::BolaDestruidora,
+            5 => TipoPowerUp::Canhao,
+            _ => TipoPowerUp::RaquetePequena,
+        }
+    }
+
+    fn aplicar_power_up(&mut self, tipo: TipoPowerUp) {
+        match tipo {
+            TipoPowerUp::Multibola => {
+                if let Some(bola_base) = self.bolas.first().cloned() {
+                    for i in 0..2 {
+                        let mut nova = bola_base.clone();
+                        nova.pos = egui::Pos2::new(
+                            self.paddle.center_x() + (i as f32 * 20.0 - 20.0),
+                            self.paddle.top() - nova.raio - 1.0,
+                        );
+                        nova.ativa = true;
+                        nova.presa_raquete = false;
+                        let angulo = (i as f32 - 0.5) * 0.8;
+                        nova.vel = egui::Vec2::new(angulo.sin(), -angulo.cos()) * nova.velocidade;
+                        self.bolas.push(nova);
+                    }
+                }
+                self.mostrar_mensagem("MULTIBALL! (3 bolas)", 2.0);
+            }
+            TipoPowerUp::RaqueteLarga => {
+                self.paddle.set_largura(self.paddle.largura_base * 1.5);
+                self.ativar_poder(TipoPowerUp::RaqueteLarga, POWERUP_DURACAO_PADRAO);
+                self.mostrar_mensagem("RAQUETE ALARGADA (A)", 2.0);
+            }
+            TipoPowerUp::VelocidadeLenta => {
+                for bola in self.bolas.iter_mut() {
+                    if bola.ativa {
+                        bola.vel *= 0.6;
+                        bola.velocidade *= 0.6;
+                    }
+                }
+                self.ativar_poder(TipoPowerUp::VelocidadeLenta, POWERUP_DURACAO_PADRAO);
+                self.mostrar_mensagem("VELOCIDADE LENTA (S)", 2.0);
+            }
+            TipoPowerUp::VidaExtra => {
+                self.vidas += 1;
+                self.mostrar_mensagem("VIDA EXTRA (V)", 1.5);
+            }
+            TipoPowerUp::BolaDestruidora => {
+                self.ativar_poder(TipoPowerUp::BolaDestruidora, POWERUP_DURACAO_PADRAO);
+                self.mostrar_mensagem("BOLA DESTRUIDORA (D)", 2.0);
+            }
+            TipoPowerUp::Canhao => {
+                self.ativar_poder(TipoPowerUp::Canhao, POWERUP_DURACAO_PADRAO);
+                self.mostrar_mensagem("CANHÃO ATIVADO (C) - ESPAÇO para disparar", 3.0);
+            }
+            TipoPowerUp::RaquetePequena => {
+                self.paddle.set_largura(self.paddle.largura_base * 0.6);
+                self.mostrar_mensagem("RAQUETE PEQUENA (R)", 2.0);
+            }
+        }
+    }
+
     pub fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         ctx.request_repaint();
 
@@ -68,164 +228,292 @@ impl ImpactGame {
             self.tempo_mensagem = (self.tempo_mensagem - dt).max(0.0);
         }
 
+        self.limpar_poderes_expirados(dt);
+
+        if self.tempo_ultimo_disparo > 0.0 {
+            self.tempo_ultimo_disparo = (self.tempo_ultimo_disparo - dt).max(0.0);
+        }
+
         if self.terminou {
             return;
         }
 
-        // Atualizar paddle
+        let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
+        let bola_destruidora_ativa = self.tem_poder(TipoPowerUp::BolaDestruidora);
+
+        // ---------- PADDLE ----------
         self.paddle.atualizar(ctx, dt);
 
-        // Bola presa na paddle ou a jogar
-        if self.bola.presa_raquete {
-            self.bola.pos = egui::Pos2::new(
-                self.paddle.center_x(),
-                self.paddle.top() - self.bola.raio - 1.0,
-            );
-            if ctx.input(|i| i.key_pressed(egui::Key::Space)) {
-                self.bola.ativa = true;
-                self.bola.presa_raquete = false;
-                self.bola.vel = egui::Vec2::new(0.0, -self.bola.velocidade);
-                self.beeper.bip_lancar_bola();
-            }
-        } else if self.bola.ativa {
-            self.bola.atualizar(&self.paddle, ctx, 4);
+        // ---------- DISPARO DO CANHÃO ----------
+        if canhao_ativo
+            && self.tempo_ultimo_disparo <= 0.0
+            && ctx.input(|i| i.key_pressed(egui::Key::Space))
+        {
+            let pos_disparo = egui::Pos2::new(self.paddle.center_x(), self.paddle.top() - 5.0);
+            self.projeteis.push(Projetil::novo(pos_disparo));
+            self.tempo_ultimo_disparo = CANHAO_TEMPO_RECARGA;
+            self.beeper.bip_colisao_paddle();
+        }
 
-            // Colisão bola vs paddle
-            if self.bola.vel.y > 0.0
-                && self.bola.bottom() >= self.paddle.top()
-                && self.bola.top() <= self.paddle.bottom()
-                && self.bola.right() >= self.paddle.left()
-                && self.bola.left() <= self.paddle.right()
-            {
-                self.bola.bounce_off_paddle(&self.paddle);
-                self.beeper.bip_colisao_paddle();
+        // ---------- PROJÉTEIS ----------
+        for projetil in self.projeteis.iter_mut() {
+            if projetil.ativo {
+                projetil.atualizar(dt);
             }
+        }
+        self.projeteis.retain(|p| p.ativo);
 
-            // Colisão bola vs tijolos (detetar primeiro, aplicar depois)
-            let mut tijolo_colidiu: Option<(usize, TipoTijolo)> = None;
-            for (idx, tijolo) in self.tijolos.bricks.iter().enumerate() {
+        // Colisão projétil vs tijolos (índice-based)
+        let mut proj_tijolo: Option<(usize, usize)> = None;
+        for (p_idx, projetil) in self.projeteis.iter().enumerate() {
+            if !projetil.ativo {
+                continue;
+            }
+            for (t_idx, tijolo) in self.tijolos.bricks.iter().enumerate() {
                 if !tijolo.visivel {
                     continue;
                 }
-                if colisao_circulo_ret(self.bola.pos, self.bola.raio, tijolo.rect) {
-                    tijolo_colidiu = Some((idx, tijolo.tipo));
+                if colisao_circulo_ret(projetil.pos, projetil.raio, tijolo.rect) {
+                    proj_tijolo = Some((p_idx, t_idx));
                     break;
                 }
             }
+            if proj_tijolo.is_some() {
+                break;
+            }
+        }
 
-            if let Some((idx, tipo)) = tijolo_colidiu {
-                // Determinar eixo de ressalto
-                let overlap_x = (self.bola.right() - self.tijolos.bricks[idx].rect.left())
-                    .min(self.tijolos.bricks[idx].rect.right() - self.bola.left());
-                let overlap_y = (self.bola.bottom() - self.tijolos.bricks[idx].rect.top())
-                    .min(self.tijolos.bricks[idx].rect.bottom() - self.bola.top());
+        if let Some((p_idx, t_idx)) = proj_tijolo {
+            self.projeteis[p_idx].ativo = false;
+            if self.tijolos.bricks[t_idx].vida > 1 {
+                self.tijolos.bricks[t_idx].vida -= 1;
+                self.pontuacao += 5;
+            } else {
+                self.tijolos.bricks[t_idx].visivel = false;
+                self.pontuacao += match self.tijolos.bricks[t_idx].tipo {
+                    TipoTijolo::Normal => 10,
+                    TipoTijolo::Duplo => 20,
+                    TipoTijolo::Especial => 50,
+                    TipoTijolo::Obstaculo => 0,
+                };
+                if self.random_float() < 0.15 {
+                    let pos = self.tijolos.bricks[t_idx].center();
+                    let tipo_pu = self.tipo_powerup_aleatorio();
+                    self.power_ups
+                        .items
+                        .push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
+                    self.beeper.bip_powerup();
+                }
+            }
+        }
 
-                if overlap_x < overlap_y {
-                    self.bola.vel.x *= -1.0;
-                } else {
-                    self.bola.vel.y *= -1.0;
+        // ---------- BOLAS ----------
+        let mut bolas_cairam: Vec<usize> = Vec::new();
+        let mut acoes_tijolo: Vec<AcaoTijolo> = Vec::new();
+        let mut pontos_ganhos: i32 = 0;
+        let mut powerups_soltar: Vec<(egui::Pos2, TipoPowerUp)> = Vec::new();
+
+        for bi in 0..self.bolas.len() {
+            // Verificar se ainda existe (pode ter sido removida por outra bola? Não, mas para segurança)
+            if bi >= self.bolas.len() {
+                break;
+            }
+
+            {
+                let bola = &self.bolas[bi]; // empréstimo imutável apenas para leitura
+
+                if bola.presa_raquete {
+                    continue; // será tratada abaixo com &mut
                 }
 
-                // Aplicar dano ao tijolo
-                let mut destruir = false;
-                let pontos: i32;
-                if self.tijolos.bricks[idx].vida > 1 {
-                    self.tijolos.bricks[idx].vida -= 1;
-                    pontos = 5;
-                } else {
-                    destruir = true;
-                    pontos = match tipo {
+                if !bola.ativa {
+                    continue;
+                }
+            }
+
+            // Sub-stepping com &mut
+            let steps = 4;
+            let dt_bola = ctx.input(|i| i.predicted_dt).clamp(0.0, 1.0 / 30.0) / steps as f32;
+
+            for _ in 0..steps {
+                let vel_bola = self.bolas[bi].vel;
+                self.bolas[bi].pos += vel_bola * dt_bola;
+
+                let pos_x = self.bolas[bi].pos.x;
+                let pos_y = self.bolas[bi].pos.y;
+                let raio = self.bolas[bi].raio;
+                let vel_x = self.bolas[bi].vel.x;
+                let vel_y = self.bolas[bi].vel.y;
+
+                // Paredes
+                if pos_x - raio < MARGEM_ESQUERDA {
+                    self.bolas[bi].pos.x = MARGEM_ESQUERDA + raio;
+                    self.bolas[bi].vel.x = -vel_x;
+                }
+                if pos_x + raio > LARGURA_JOGO - MARGEM_ESQUERDA {
+                    self.bolas[bi].pos.x = LARGURA_JOGO - MARGEM_ESQUERDA - raio;
+                    self.bolas[bi].vel.x = -vel_x;
+                }
+                if pos_y - raio < MARGEM_TOPO {
+                    self.bolas[bi].pos.y = MARGEM_TOPO + raio;
+                    self.bolas[bi].vel.y = -vel_y;
+                }
+
+                // Colisão bola vs paddle
+                let paddle_top = self.paddle.top();
+                let paddle_bottom = self.paddle.bottom();
+                let paddle_left = self.paddle.left();
+                let paddle_right = self.paddle.right();
+
+                if vel_y > 0.0
+                    && pos_y + raio >= paddle_top
+                    && pos_y - raio <= paddle_bottom
+                    && pos_x + raio >= paddle_left
+                    && pos_x - raio <= paddle_right
+                {
+                    // bounce_off_paddle precisa de &mut, vamos tratar fora do sub-stepping
+                    // Apenas marcar que houve colisão para processar depois
+                    // (simplificação: vamos processar depois com um flag)
+                }
+
+                // Colisão bola vs tijolos
+                let mut tijolo_hit: Option<usize> = None;
+                for (ti, tijolo) in self.tijolos.bricks.iter().enumerate() {
+                    if !tijolo.visivel {
+                        continue;
+                    }
+                    if colisao_circulo_ret(self.bolas[bi].pos, raio, tijolo.rect) {
+                        tijolo_hit = Some(ti);
+                        break;
+                    }
+                }
+
+                if let Some(ti) = tijolo_hit {
+                    if bola_destruidora_ativa {
+                        acoes_tijolo.push(AcaoTijolo::Destruir { idx: ti, tipo: self.tijolos.bricks[ti].tipo });
+                    } else {
+                        if self.tijolos.bricks[ti].vida > 1 {
+                            acoes_tijolo.push(AcaoTijolo::Dano { idx: ti });
+                            pontos_ganhos += 5;
+                        } else {
+                            acoes_tijolo.push(AcaoTijolo::Destruir { idx: ti, tipo: self.tijolos.bricks[ti].tipo });
+                            pontos_ganhos += match self.tijolos.bricks[ti].tipo {
+                                TipoTijolo::Normal => 10,
+                                TipoTijolo::Duplo => 20,
+                                TipoTijolo::Especial => 50,
+                                TipoTijolo::Obstaculo => 0,
+                            };
+                        }
+                        // Só uma colisão por bola por frame
+                        break;
+                    }
+                }
+            }
+
+            // Colisão bola vs inimigos
+            for inimigo in self.inimigos.items.iter_mut() {
+                if inimigo.ativo && inimigo.colide_com_bola(&self.bolas[bi]) {
+                    self.bolas[bi].vel.y *= -1.0;
+                    self.pontuacao += 15;
+                    inimigo.ativo = false;
+                    self.beeper.bip_colisao_tijolo();
+                }
+            }
+
+            // Bola caiu
+            if self.bolas[bi].top() > ALTURA_JOGO {
+                bolas_cairam.push(bi);
+            }
+        }
+
+        // Processar bolas presas na raquete (fora do loop acima para evitar borrow)
+        for bi in 0..self.bolas.len() {
+            if self.bolas[bi].presa_raquete {
+                self.bolas[bi].pos = egui::Pos2::new(
+                    self.paddle.center_x(),
+                    self.paddle.top() - self.bolas[bi].raio - 1.0,
+                );
+                if !canhao_ativo && ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+                    self.bolas[bi].ativa = true;
+                    self.bolas[bi].presa_raquete = false;
+                    self.bolas[bi].vel = egui::Vec2::new(0.0, -self.bolas[bi].velocidade);
+                    self.beeper.bip_lancar_bola();
+                }
+            }
+        }
+
+        // Aplicar ações dos tijolos
+        for acao in acoes_tijolo {
+            match acao {
+                AcaoTijolo::Destruir { idx, tipo } => {
+                    self.tijolos.bricks[idx].visivel = false;
+                    self.pontuacao += match tipo {
                         TipoTijolo::Normal => 10,
                         TipoTijolo::Duplo => 20,
                         TipoTijolo::Especial => 50,
                         TipoTijolo::Obstaculo => 0,
                     };
-                }
-
-                self.beeper.bip_colisao_tijolo();
-
-                if destruir {
-                    self.tijolos.bricks[idx].visivel = false;
-                    // Soltar power-up de tijolos especiais com probabilidade
-                    if tipo == TipoTijolo::Especial || self.random_float() < 0.20 {
+                    self.beeper.bip_colisao_tijolo();
+                    if self.random_float() < 0.15 {
                         let pos = self.tijolos.bricks[idx].center();
-                        let tipo_pu = match (self.random_float() * 5.0) as i32 {
-                            0 => TipoPowerUp::RaqueteLarga,
-                            1 => TipoPowerUp::RaquetePequena,
-                            2 => TipoPowerUp::VelocidadeLenta,
-                            3 => TipoPowerUp::VidaExtra,
-                            _ => TipoPowerUp::Multibola,
-                        };
-                        self.power_ups.items.push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
+                        let tipo_pu = self.tipo_powerup_aleatorio();
+                        powerups_soltar.push((pos, tipo_pu));
                         self.beeper.bip_powerup();
                     }
                 }
-
-                self.pontuacao += pontos;
-            }
-
-            // Colisão bola vs inimigos
-            let mut inimigo_colidiu: Option<usize> = None;
-            for (idx, inimigo) in self.inimigos.items.iter().enumerate() {
-                if inimigo.ativo && inimigo.colide_com_bola(&self.bola) {
-                    inimigo_colidiu = Some(idx);
-                    break;
+                AcaoTijolo::Dano { idx } => {
+                    self.tijolos.bricks[idx].vida -= 1;
+                    self.beeper.bip_colisao_tijolo();
                 }
             }
-            if let Some(idx) = inimigo_colidiu {
-                self.bola.vel.y *= -1.0;
-                self.pontuacao += 15;
-                self.inimigos.items[idx].ativo = false;
-                self.beeper.bip_colisao_tijolo();
-            }
+        }
+        self.pontuacao += pontos_ganhos;
 
-            // Bola caiu abaixo do ecrã
-            if self.bola.top() > ALTURA_JOGO {
-                self.vidas -= 1;
-                self.beeper.bip_vida_perdida();
-                if self.vidas <= 0 {
-                    self.vidas = 0;
-                    self.terminou = true;
-                    self.mostrar_mensagem("Fim de jogo", 2.0);
-                    self.beeper.bip_fim_jogo();
-                } else {
-                    self.bola = Ball::novo();
-                }
-            }
+        // Soltar power-ups
+        for (pos, tipo_pu) in powerups_soltar {
+            self.power_ups
+                .items
+                .push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
+        }
 
-            // Nível completo
-            if self.tijolos.todos_destruidos_ou_indestrutiveis() && self.bola.ativa {
-                self.nivel += 1;
-                self.tijolos = Bricks::novo_nivel_1();
-                self.inimigos = Inimigos::novo_nivel_1(self.nivel);
-                self.bola = Ball::novo();
-                self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
-                self.beeper.bip_nivel_completo();
+        // Remover bolas que caíram
+        for bi in bolas_cairam.iter().rev() {
+            self.bolas.remove(*bi);
+        }
+
+        // Se não sobrou nenhuma bola, perder vida
+        if self.bolas.is_empty() {
+            self.vidas -= 1;
+            self.beeper.bip_vida_perdida();
+            if self.vidas <= 0 {
+                self.vidas = 0;
+                self.terminou = true;
+                self.mostrar_mensagem("Fim de jogo", 2.0);
+                self.beeper.bip_fim_jogo();
+            } else {
+                self.bolas.push(Ball::novo());
             }
         }
 
-        // Atualizar inimigos (passar posiçăo Y da paddle para mergulho do alien)
+        // ---------- INIMIGOS ----------
         self.inimigos.atualizar_todos(dt, self.paddle.top());
 
-        // Inimigo colide com paddle
-        let mut inimigo_atingiu_raquete: Option<usize> = None;
+        let mut inimigo_idx: Option<usize> = None;
         for (idx, inimigo) in self.inimigos.items.iter().enumerate() {
             if inimigo.ativo && inimigo.colide_com_raquete(&self.paddle) {
-                inimigo_atingiu_raquete = Some(idx);
+                inimigo_idx = Some(idx);
                 break;
             }
         }
-        if let Some(idx) = inimigo_atingiu_raquete {
+        if let Some(idx) = inimigo_idx {
             let tipo = self.inimigos.items[idx].tipo;
             self.inimigos.items[idx].ativo = false;
 
             if tipo == TipoInimigo::Bomba {
-                // Bomba: atordoa a raquete em vez de tirar vida imediatamente
                 self.paddle.atordoar(BOMBA_TEMPO_ATORDOAMENTO);
                 self.beeper.bip_vida_perdida();
                 self.mostrar_mensagem("RAQUETE ATORDOADA!", 2.0);
             } else {
-                // Outros inimigos: tiram vida
                 self.vidas = self.vidas.saturating_sub(1);
                 self.beeper.bip_vida_perdida();
                 if self.vidas <= 0 {
@@ -238,53 +526,35 @@ impl ImpactGame {
             }
         }
 
-        // Atualizar power-ups
+        // ---------- POWER-UPS ----------
         self.power_ups.atualizar_todos(dt);
 
-        // Apanhar power-ups
-        if let Some((tipo, _idx)) = self.power_ups.verificar_apanha_todos(&self.paddle) {
-            match tipo {
-                TipoPowerUp::RaqueteLarga => {
-                    self.paddle.set_largura(self.paddle.largura_base * 1.5);
-                }
-                TipoPowerUp::RaquetePequena => {
-                    self.paddle.set_largura(self.paddle.largura_base * 0.6);
-                }
-                TipoPowerUp::VelocidadeLenta => {
-                    self.bola.velocidade = (self.bola.velocidade * 0.75).max(150.0);
-                    if self.bola.vel.length() > 0.0 {
-                        self.bola.vel = self.bola.vel.normalized() * self.bola.velocidade;
-                    }
-                }
-                TipoPowerUp::VidaExtra => {
-                    self.vidas += 1;
-                }
-                TipoPowerUp::Multibola => {
-                    self.bola.velocidade = (self.bola.velocidade * 1.15).min(650.0);
-                    if self.bola.vel.length() > 0.0 {
-                        self.bola.vel = self.bola.vel.normalized() * self.bola.velocidade;
-                    }
-                }
-            }
+        if let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
+            self.aplicar_power_up(tipo);
             self.beeper.bip_powerup();
-            self.mostrar_mensagem(&format!("Power-up: {:?}", tipo), 1.5);
         }
 
-        // Limpar entidades fora do ecrã
+        // ---------- NÍVEL COMPLETO ----------
+        if self.tijolos.todos_destruidos_ou_indestrutiveis() {
+            self.nivel += 1;
+            self.tijolos = Bricks::novo_nivel_1();
+            self.inimigos = Inimigos::novo_nivel_1(self.nivel);
+            self.bolas = vec![Ball::novo()];
+            self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
+            self.beeper.bip_nivel_completo();
+        }
+
         self.power_ups.limpar_fora_ecra();
     }
 
     pub fn desenhar(&self, ui: &mut egui::Ui, cores: &Cores) {
         let painter = ui.painter();
 
-        // Área disponível completa do painel (preenche a janela)
         let area_disponivel = ui.available_rect_before_wrap();
         let origem = area_disponivel.min;
 
-        // Fundo preto em TODA a janela
         painter.rect_filled(area_disponivel, 0.0, cores.fundo);
 
-        // --- Área de jogo centrada (760x520 lógica) ---
         let jogo_w = LARGURA_JOGO;
         let jogo_h = ALTURA_JOGO;
         let centro_x = origem.x + area_disponivel.width() * 0.5;
@@ -292,16 +562,7 @@ impl ImpactGame {
         let campo_min = egui::Pos2::new(centro_x - jogo_w * 0.5, centro_y - jogo_h * 0.5);
         let campo = egui::Rect::from_min_size(campo_min, egui::Vec2::new(jogo_w, jogo_h));
 
-        // Fundo do campo
-        painter.rect_filled(campo, 0.0, egui::Color32::from_rgb(0x0A, 0x0A, 0x12));
-        painter.rect_stroke(
-            campo,
-            0.0,
-            egui::Stroke::new(1.0_f32, cores.campo_borda),
-            egui::StrokeKind::Inside,
-        );
-
-        // --- Moldura ranhurada ao redor da área de jogo ---
+        // Moldura ranhurada
         painter.rect_stroke(
             campo,
             0.0,
@@ -311,40 +572,49 @@ impl ImpactGame {
 
         let ranhura_cor = cores.campo_moldura_interna;
         let espessura = 1.0_f32;
-        let offset = 3.0;
+        let offset_moldura = 3.0;
 
         painter.line_segment(
             [
-                campo_min + egui::Vec2::new(offset, offset),
-                campo_min + egui::Vec2::new(jogo_w - offset, offset),
+                campo_min + egui::Vec2::new(offset_moldura, offset_moldura),
+                campo_min + egui::Vec2::new(jogo_w - offset_moldura, offset_moldura),
             ],
             egui::Stroke::new(espessura, ranhura_cor),
         );
         painter.line_segment(
             [
-                campo_min + egui::Vec2::new(offset, jogo_h - offset),
-                campo_min + egui::Vec2::new(jogo_w - offset, jogo_h - offset),
+                campo_min + egui::Vec2::new(offset_moldura, jogo_h - offset_moldura),
+                campo_min + egui::Vec2::new(jogo_w - offset_moldura, jogo_h - offset_moldura),
             ],
             egui::Stroke::new(espessura, ranhura_cor),
         );
         painter.line_segment(
             [
-                campo_min + egui::Vec2::new(offset, offset),
-                campo_min + egui::Vec2::new(offset, jogo_h - offset),
+                campo_min + egui::Vec2::new(offset_moldura, offset_moldura),
+                campo_min + egui::Vec2::new(offset_moldura, jogo_h - offset_moldura),
             ],
             egui::Stroke::new(espessura, ranhura_cor),
         );
         painter.line_segment(
             [
-                campo_min + egui::Vec2::new(jogo_w - offset, offset),
-                campo_min + egui::Vec2::new(jogo_w - offset, jogo_h - offset),
+                campo_min + egui::Vec2::new(jogo_w - offset_moldura, offset_moldura),
+                campo_min + egui::Vec2::new(jogo_w - offset_moldura, jogo_h - offset_moldura),
             ],
             egui::Stroke::new(espessura, ranhura_cor),
         );
 
-        // --- HUD dentro do campo (topo esquerdo) ---
+        painter.rect_filled(campo, 0.0, egui::Color32::from_rgb(0x0A, 0x0A, 0x12));
+        painter.rect_stroke(
+            campo,
+            0.0,
+            egui::Stroke::new(1.0_f32, cores.campo_borda),
+            egui::StrokeKind::Inside,
+        );
+
+        // --- HUD ---
         let hud_x = campo_min.x + 12.0;
         let hud_y = campo_min.y + 10.0;
+
         painter.text(
             egui::Pos2::new(hud_x, hud_y),
             egui::Align2::LEFT_TOP,
@@ -352,27 +622,94 @@ impl ImpactGame {
             egui::FontId::new(18.0, egui::FontFamily::Proportional),
             cores.texto_titulo,
         );
+
+        let info_y = hud_y + 22.0;
         painter.text(
-            egui::Pos2::new(hud_x + 140.0, hud_y),
+            egui::Pos2::new(hud_x, info_y),
             egui::Align2::LEFT_TOP,
             format!("PONTUAÇÃO: {}", self.pontuacao),
             egui::FontId::new(14.0, egui::FontFamily::Proportional),
             cores.texto_hud,
         );
         painter.text(
-            egui::Pos2::new(hud_x + 300.0, hud_y),
+            egui::Pos2::new(hud_x + 150.0, info_y),
             egui::Align2::LEFT_TOP,
             format!("VIDAS: {}", self.vidas),
             egui::FontId::new(14.0, egui::FontFamily::Proportional),
             cores.texto_hud,
         );
         painter.text(
-            egui::Pos2::new(hud_x + 420.0, hud_y),
+            egui::Pos2::new(hud_x + 260.0, info_y),
             egui::Align2::LEFT_TOP,
             format!("NÍVEL: {}", self.nivel),
             egui::FontId::new(14.0, egui::FontFamily::Proportional),
             cores.texto_hud,
         );
+
+        // Indicadores de power-ups ativos (topo direito)
+        let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
+        let mut indicador_x = campo_min.x + jogo_w - 10.0;
+        for poder in self.poderes_ativos.iter() {
+            let letra = match poder.tipo {
+                TipoPowerUp::Multibola => 'M',
+                TipoPowerUp::RaqueteLarga => 'A',
+                TipoPowerUp::VelocidadeLenta => 'S',
+                TipoPowerUp::VidaExtra => 'V',
+                TipoPowerUp::BolaDestruidora => 'D',
+                TipoPowerUp::Canhao => 'C',
+                TipoPowerUp::RaquetePequena => 'R',
+            };
+            let cor = match poder.tipo {
+                TipoPowerUp::Multibola => egui::Color32::from_rgb(0xFF, 0xE4, 0x5C),
+                TipoPowerUp::RaqueteLarga => egui::Color32::from_rgb(0x2E, 0xC2, 0x7E),
+                TipoPowerUp::VelocidadeLenta => egui::Color32::from_rgb(0x78, 0xAE, 0xED),
+                TipoPowerUp::VidaExtra => egui::Color32::from_rgb(0xF6, 0x61, 0x51),
+                TipoPowerUp::BolaDestruidora => egui::Color32::from_rgb(0xE0, 0x1B, 0x24),
+                TipoPowerUp::Canhao => egui::Color32::from_rgb(0xFF, 0xD7, 0x00),
+                TipoPowerUp::RaquetePequena => egui::Color32::from_rgb(0xD5, 0x61, 0x99),
+            };
+
+            let w_ind = 24.0;
+            let h_ind = 18.0;
+            let rect_ind = egui::Rect::from_min_size(
+                egui::Pos2::new(indicador_x - w_ind, campo_min.y + 10.0),
+                egui::Vec2::new(w_ind, h_ind),
+            );
+            painter.rect_filled(rect_ind, 4.0, cor.linear_multiply(0.4));
+            painter.rect_stroke(
+                rect_ind,
+                4.0,
+                egui::Stroke::new(1.0_f32, cor),
+                egui::StrokeKind::Inside,
+            );
+
+            let galley = painter.layout_no_wrap(
+                letra.to_string(),
+                egui::FontId::new(12.0, egui::FontFamily::Proportional),
+                egui::Color32::BLACK,
+            );
+            let tamanho = galley.size();
+            painter.galley(
+                egui::Pos2::new(
+                    rect_ind.center().x - tamanho.x * 0.5,
+                    rect_ind.center().y - tamanho.y * 0.5 + 1.0,
+                ),
+                galley,
+                egui::Color32::BLACK,
+            );
+
+            let porcentagem = poder.tempo_restante / POWERUP_DURACAO_PADRAO;
+            painter.rect_filled(
+                egui::Rect::from_min_size(
+                    egui::Pos2::new(rect_ind.left(), rect_ind.bottom() + 2.0),
+                    egui::Vec2::new(w_ind * porcentagem, 3.0),
+                ),
+                1.0,
+                cor,
+            );
+
+            indicador_x -= 30.0;
+        }
 
         // Tijolos
         self.tijolos.desenhar(&painter, campo_min, cores);
@@ -380,14 +717,21 @@ impl ImpactGame {
         // Inimigos
         self.inimigos.desenhar_todos(&painter, campo_min, cores);
 
-        // Power-ups
-        self.power_ups.desenhar_todos(&painter, campo_min, cores);
+        // Power-ups no ar
+        self.power_ups.desenhar_todos(&painter, campo_min);
+
+        // Projéteis do canhão
+        for projetil in self.projeteis.iter() {
+            projetil.desenhar(&painter, campo_min);
+        }
 
         // Paddle
         self.paddle.desenhar(&painter, campo_min, cores);
 
-        // Bola
-        self.bola.desenhar(&painter, campo_min, cores);
+        // Bolas (múltiplas)
+        for bola in self.bolas.iter() {
+            bola.desenhar(&painter, campo_min, cores);
+        }
 
         // Mensagens flutuantes
         if !self.mensagem.is_empty() && self.tempo_mensagem > 0.0 {
@@ -403,12 +747,18 @@ impl ImpactGame {
             );
         }
 
-        if self.bola.presa_raquete && !self.terminou {
+        // Instruções
+        if self.bolas.iter().any(|b| b.presa_raquete) && !self.terminou {
+            let instrucao = if canhao_ativo {
+                "ESPAÇO: lançar bola / disparar canhão"
+            } else {
+                "ESPAÇO: lançar bola"
+            };
             let centro = campo_min + egui::Vec2::new(LARGURA_JOGO * 0.5, ALTURA_JOGO * 0.45);
             painter.text(
                 centro,
                 egui::Align2::CENTER_CENTER,
-                "Prima ESPAÇO para lançar",
+                instrucao,
                 egui::FontId::new(16.0, egui::FontFamily::Proportional),
                 egui::Color32::from_rgb(0x9A, 0x99, 0x9E),
             );

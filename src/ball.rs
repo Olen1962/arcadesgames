@@ -5,6 +5,7 @@ use crate::constants::*;
 use crate::paddle::Paddle;
 use eframe::egui;
 
+#[derive(Clone)]
 pub struct Ball {
     pub pos: egui::Pos2,
     pub vel: egui::Vec2,
