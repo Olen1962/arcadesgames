@@ -3,6 +3,7 @@ mod ball;
 mod bricks;
 mod constants;
 mod impact;
+mod impact_audio;
 mod inimigos;
 mod libs;
 mod paddle;
