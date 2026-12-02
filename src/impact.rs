@@ -204,8 +204,8 @@ impl ImpactGame {
             }
         }
 
-        // Atualizar inimigos
-        self.inimigos.atualizar_todos(dt);
+        // Atualizar inimigos (passar posiçăo Y da paddle para mergulho do alien)
+        self.inimigos.atualizar_todos(dt, self.paddle.top());
 
         // Inimigo colide com paddle
         let mut inimigo_atingiu_raquete: Option<usize> = None;
@@ -216,15 +216,25 @@ impl ImpactGame {
             }
         }
         if let Some(idx) = inimigo_atingiu_raquete {
+            let tipo = self.inimigos.items[idx].tipo;
             self.inimigos.items[idx].ativo = false;
-            self.vidas = self.vidas.saturating_sub(1);
-            self.beeper.bip_vida_perdida();
-            if self.vidas <= 0 {
-                self.terminou = true;
-                self.mostrar_mensagem("Fim de jogo", 2.0);
-                self.beeper.bip_fim_jogo();
+
+            if tipo == TipoInimigo::Bomba {
+                // Bomba: atordoa a raquete em vez de tirar vida imediatamente
+                self.paddle.atordoar(BOMBA_TEMPO_ATORDOAMENTO);
+                self.beeper.bip_vida_perdida();
+                self.mostrar_mensagem("RAQUETE ATORDOADA!", 2.0);
             } else {
-                self.mostrar_mensagem("Inimigo atingiu a raquete!", 1.5);
+                // Outros inimigos: tiram vida
+                self.vidas = self.vidas.saturating_sub(1);
+                self.beeper.bip_vida_perdida();
+                if self.vidas <= 0 {
+                    self.terminou = true;
+                    self.mostrar_mensagem("Fim de jogo", 2.0);
+                    self.beeper.bip_fim_jogo();
+                } else {
+                    self.mostrar_mensagem("Inimigo atingiu a raquete!", 1.5);
+                }
             }
         }
 
@@ -261,7 +271,6 @@ impl ImpactGame {
         }
 
         // Limpar entidades fora do ecrã
-        self.inimigos.limpar_fora_ecra();
         self.power_ups.limpar_fora_ecra();
     }
 

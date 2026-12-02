@@ -137,3 +137,14 @@ pub enum TipoInimigo {
     Alien,
     Bomba,
 }
+
+// -----------------------------------------------------------------------------
+// Comportamento de inimigos
+// -----------------------------------------------------------------------------
+pub const INIMIGO_RAIO: f32 = 10.0;
+pub const INIMIGO_VELOCIDADE_BASE: f32 = 60.0;
+pub const INIMIGO_DESCIDA_PERIODO: f32 = 2.0;
+pub const INIMIGO_DESCIDA_DISTANCIA: f32 = 20.0;
+
+// Bomba: tempo de atordoamento da raquete (segundos)
+pub const BOMBA_TEMPO_ATORDOAMENTO: f32 = 2.5;
