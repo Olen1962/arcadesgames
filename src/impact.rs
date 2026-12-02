@@ -656,7 +656,7 @@ impl ImpactGame {
         );
 
         // --- HUD (ACIMA da área de jogo) ---
-        let campo_centro_x = origem.x + jogo_w * 0.5;
+        let campo_centro_x = campo.center().x;
 
         // Título "IMPACT!" centrado com efeito neon multicolorido (ciclo de 7 cores ZX Spectrum)
         let titulo = "IMPACT!";
