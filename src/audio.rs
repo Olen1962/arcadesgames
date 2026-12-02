@@ -55,7 +55,6 @@ impl Beeper {
             sink.append(fonte);
         }
     }
-
 }
 
 impl Default for Beeper {
