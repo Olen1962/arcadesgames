@@ -31,6 +31,20 @@
 //!
 //! Os nomes históricos `gtk4` e `Gtk4Config` são mantidos nesta fase para preservar
 //! a compatibilidade com as aplicações existentes; não representam uma dependência de GTK.
+//!
+//! ## Dependências e integração com o sistema
+//!
+//! - Dependências Rust: `eframe` e `egui` (série 0.31).
+//! - Não requer GTK4 nem gtk-rs.
+//! - A leitura de `GTK_THEME`, `GDK_SCALE` e do ficheiro
+//!   `~/.config/gtk-4.0/settings.ini` é opcional e serve apenas para detectar preferências
+//!   visuais; não carrega bibliotecas GTK.
+//! - A procura de fontes tenta utilizar o executável externo `fc-match`. Se não estiver
+//!   disponível, são tentados caminhos de fontes conhecidos; se nenhum existir, mantêm-se
+//!   as fontes predefinidas do egui.
+//!
+//! A disponibilidade de `fc-match` e dos caminhos de fontes varia entre sistemas. A
+//! apresentação base não deve depender desses mecanismos opcionais.
 
 #![allow(dead_code, unused_imports)]
 
