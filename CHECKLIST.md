@@ -101,6 +101,29 @@ A biblioteca será considerada numa versão utilizável quando:
 - [ ] A compilação e execução tiverem sido verificadas nas plataformas declaradas como suportadas.
 - [ ] A reutilização pública estiver devidamente licenciada.
 
+### 10. Registo de validação — 2026-12-02
+
+**Aplicação:** arcade-games  
+**Sistema testado:** FreeBSD
+
+- [x] Confirmar execução funcional da aplicação no ambiente FreeBSD.
+- [x] Confirmar funcionamento visual do jogo Impact! após os ajustes ao HUD.
+- [x] Confirmar efeito NEON.
+- [x] Confirmar cores e apresentação dos indicadores de pontuação, vidas e nível.
+- [x] Confirmar alinhamento do título Impact relativamente ao campo de jogo.
+- [x] Confirmar, por teste do utilizador, que o resultado funciona como previsto.
+
+**Limites desta validação:**
+- Este registo documenta o teste funcional efectuado no FreeBSD.
+- Não certifica ainda uma compilação de produção com `cargo build --release`.
+- Não substitui os testes de portabilidade em Linux, Windows ou macOS.
+- As verificações de instalação limpa e dependências nativas continuam pendentes.
+
+**Estado Git no momento do registo:**
+- Branch local `main` sincronizada com `origin/main`.
+- Working tree limpa.
+- Alterações visuais incluídas nos commits `2bbc193` e `a6cde7d`.
+
 ---
 
 **Regra permanente:** a biblioteca visual determina como os elementos são apresentados; as bibliotecas funcionais determinam o que os elementos fazem; as aplicações determinam como essas funcionalidades são utilizadas.
