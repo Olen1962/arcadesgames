@@ -359,7 +359,7 @@ impl ImpactGame {
                     self.bolas[bi].vel.y = -vel_y;
                 }
 
-                // Colisão bola vs paddle
+                // Colisão bola vs paddle (SEMPRE ricocheteia, mesmo com Bola Destruidora)
                 let paddle_top = self.paddle.top();
                 let paddle_bottom = self.paddle.bottom();
                 let paddle_left = self.paddle.left();
@@ -371,9 +371,14 @@ impl ImpactGame {
                     && pos_x + raio >= paddle_left
                     && pos_x - raio <= paddle_right
                 {
-                    // bounce_off_paddle precisa de &mut, vamos tratar fora do sub-stepping
-                    // Apenas marcar que houve colisão para processar depois
-                    // (simplificação: vamos processar depois com um flag)
+                    // Ricochete imediato na paddle (ângulo varia consoante zona de impacto)
+                    let relativo = (pos_x - self.paddle.center_x()) / (self.paddle.largura_atual() * 0.5);
+                    let relativo = relativo.clamp(-1.0, 1.0);
+                    let angulo = relativo * MAX_BOUNCE_ANGLE;
+                    let velocidade = self.bolas[bi].vel.length();
+                    self.bolas[bi].vel = egui::Vec2::new(angulo.sin(), -angulo.cos()) * velocidade;
+                    self.bolas[bi].pos.y = paddle_top - raio - 1.0;
+                    self.beeper.bip_colisao_paddle();
                 }
 
                 // Colisão bola vs tijolos
@@ -617,40 +622,75 @@ impl ImpactGame {
             egui::StrokeKind::Inside,
         );
 
-        // --- HUD (ACIMA da área de jogo, para não ser coberto pelos tijolos) ---
-        let hud_x = origem.x + 12.0;
-        let hud_y = origem.y + HUD_Y;
+        // --- HUD (ACIMA da área de jogo) ---
+        let campo_centro_x = origem.x + jogo_w * 0.5;
 
-        painter.text(
-            egui::Pos2::new(hud_x, hud_y),
-            egui::Align2::LEFT_TOP,
-            "IMPACT!",
-            egui::FontId::new(18.0, egui::FontFamily::Proportional),
-            cores.texto_titulo,
-        );
+        // Título "IMPACT!" centrado com efeito neon multicolorido (ciclo de 7 cores ZX Spectrum)
+        let titulo = "IMPACT!";
+        let titulo_cores = [
+            egui::Color32::from_rgb(0xFF, 0x00, 0x00), // Vermelho
+            egui::Color32::from_rgb(0xFF, 0x80, 0x00), // Laranja
+            egui::Color32::from_rgb(0xFF, 0xFF, 0x00), // Amarelo
+            egui::Color32::from_rgb(0x00, 0xFF, 0x00), // Verde
+            egui::Color32::from_rgb(0x00, 0xFF, 0xFF), // Ciano
+            egui::Color32::from_rgb(0x00, 0x00, 0xFF), // Azul
+            egui::Color32::from_rgb(0xFF, 0x00, 0xFF), // Magenta
+        ];
+        let letra_tam = 26.0;
+        let largura_total = titulo.len() as f32 * letra_tam * 0.6;
+        let titulo_x = campo_centro_x - largura_total * 0.5;
+        let titulo_y = origem.y + HUD_Y;
 
-        let info_y = hud_y + 22.0;
-        painter.text(
-            egui::Pos2::new(hud_x, info_y),
-            egui::Align2::LEFT_TOP,
-            format!("PONTUAÇÃO: {}", self.pontuacao),
-            egui::FontId::new(14.0, egui::FontFamily::Proportional),
-            cores.texto_hud,
-        );
-        painter.text(
-            egui::Pos2::new(hud_x + 150.0, info_y),
-            egui::Align2::LEFT_TOP,
-            format!("VIDAS: {}", self.vidas),
-            egui::FontId::new(14.0, egui::FontFamily::Proportional),
-            cores.texto_hud,
-        );
-        painter.text(
-            egui::Pos2::new(hud_x + 260.0, info_y),
-            egui::Align2::LEFT_TOP,
-            format!("NÍVEL: {}", self.nivel),
-            egui::FontId::new(14.0, egui::FontFamily::Proportional),
-            cores.texto_hud,
-        );
+        for (i, c) in titulo.chars().enumerate() {
+            let cor = titulo_cores[i % titulo_cores.len()];
+            // Sombra/glow neon
+            painter.text(
+                egui::Pos2::new(titulo_x + i as f32 * letra_tam * 0.6 + 1.0, titulo_y + 1.0),
+                egui::Align2::LEFT_TOP,
+                c.to_string(),
+                egui::FontId::new(letra_tam, egui::FontFamily::Proportional),
+                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 120),
+            );
+            // Letra principal
+            painter.text(
+                egui::Pos2::new(titulo_x + i as f32 * letra_tam * 0.6, titulo_y),
+                egui::Align2::LEFT_TOP,
+                c.to_string(),
+                egui::FontId::new(letra_tam, egui::FontFamily::Proportional),
+                cor,
+            );
+        }
+
+        // Estatísticas distribuídas pela largura do campo (Verde + Branco brilhante)
+        let info_y = titulo_y + 34.0;
+        let stats = [
+            (format!("PONTUAÇÃO: {}", self.pontuacao), cores.texto_hud),
+            (format!("VIDAS: {}", self.vidas), cores.texto_hud),
+            (format!("NÍVEL: {}", self.nivel), cores.texto_hud),
+        ];
+        let stat_largura_total = 300.0;
+        let stat_inicio = campo_centro_x - stat_largura_total * 0.5;
+        let espacamento = stat_largura_total / stats.len() as f32;
+
+        for (i, (texto, cor)) in stats.iter().enumerate() {
+            let x = stat_inicio + i as f32 * espacamento + 10.0;
+            // Sombra verde escura para efeito de relevo
+            painter.text(
+                egui::Pos2::new(x + 1.0, info_y + 1.0),
+                egui::Align2::LEFT_TOP,
+                texto,
+                egui::FontId::new(16.0, egui::FontFamily::Proportional),
+                egui::Color32::from_rgb(0x00, 0x40, 0x00),
+            );
+            // Texto branco brilhante
+            painter.text(
+                egui::Pos2::new(x, info_y),
+                egui::Align2::LEFT_TOP,
+                texto,
+                egui::FontId::new(16.0, egui::FontFamily::Proportional),
+                egui::Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            );
+        }
 
         // Indicadores de power-ups ativos (topo direito)
         let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
@@ -678,7 +718,7 @@ impl ImpactGame {
             let w_ind = 24.0;
             let h_ind = 18.0;
             let rect_ind = egui::Rect::from_min_size(
-                egui::Pos2::new(indicador_x - w_ind, hud_y),
+                egui::Pos2::new(indicador_x - w_ind, HUD_Y),
                 egui::Vec2::new(w_ind, h_ind),
             );
             painter.rect_filled(rect_ind, 4.0, cor.linear_multiply(0.4));
