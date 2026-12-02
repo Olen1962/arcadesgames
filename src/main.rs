@@ -42,6 +42,13 @@ impl eframe::App for ArcadeApp {
             return;
         }
 
+        // Controlo global de teclado
+        let input = ctx.input(|i| i.clone());
+        if input.key_pressed(egui::Key::Escape) || input.key_pressed(egui::Key::Q) {
+            self.sair = true;
+            return;
+        }
+
         let mut voltar_menu = false;
 
         match &mut self.tela {
@@ -56,7 +63,9 @@ impl eframe::App for ArcadeApp {
                         jogo.desenhar(ui, &self.cores);
                     });
 
-                if jogo.terminou && jogo.tempo_mensagem <= 0.0 {
+                if jogo.sair_para_menu {
+                    voltar_menu = true;
+                } else if jogo.terminou && jogo.tempo_mensagem <= 0.0 {
                     voltar_menu = true;
                 }
             }
@@ -126,7 +135,7 @@ fn desenhar_menu(ctx: &egui::Context, tela: &mut Tela, sair: &mut bool) {
 
             gtk4::adw_banner(
                 ui,
-                "Controlo: setas esquerda/direita movem a raquete; espaço lança a bola",
+                "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
                 None,
             );
         });

@@ -85,6 +85,8 @@ pub struct ImpactGame {
     pub mensagem: String,
     pub tempo_mensagem: f32,
     pub terminou: bool,
+    pub pausado: bool,
+    pub sair_para_menu: bool,
     pub seed: u32,
     tempo_ultimo_disparo: f32,
 }
@@ -109,6 +111,8 @@ impl ImpactGame {
             mensagem: String::new(),
             tempo_mensagem: 0.0,
             terminou: false,
+            pausado: false,
+            sair_para_menu: false,
             seed: 12345,
             tempo_ultimo_disparo: 0.0,
         };
@@ -224,6 +228,31 @@ impl ImpactGame {
 
         let dt = ctx.input(|i| i.predicted_dt).clamp(0.0, 1.0 / 30.0);
 
+        // ---------- CONTROLO DE TECLADO ----------
+        let input = ctx.input(|i| i.clone());
+
+        // Q = Sair do jogo (voltar ao menu principal)
+        if input.key_pressed(egui::Key::Q) {
+            self.sair_para_menu = true;
+            return;
+        }
+
+        // M = Voltar ao menu (mesmo que Q)
+        if input.key_pressed(egui::Key::M) {
+            self.sair_para_menu = true;
+            return;
+        }
+
+        // P = Pausar / Despausar
+        if input.key_pressed(egui::Key::P) {
+            self.pausado = !self.pausado;
+            if self.pausado {
+                self.mostrar_mensagem("PAUSADO", 1.5);
+            } else {
+                self.mostrar_mensagem("", 0.0);
+            }
+        }
+
         if self.tempo_mensagem > 0.0 {
             self.tempo_mensagem = (self.tempo_mensagem - dt).max(0.0);
         }
@@ -235,6 +264,10 @@ impl ImpactGame {
         }
 
         if self.terminou {
+            return;
+        }
+
+        if self.pausado {
             return;
         }
 
