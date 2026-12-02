@@ -2,7 +2,7 @@
 //! Estado central do jogo Impact!: orquestra paddle, bolas, tijolos, power-ups e inimigos.
 //! Power-ups: M=Multiball, A=Alargamento, D=Bola Destruidora, C=Canhão, V=Vida, S=Velocidade Lenta
 
-use crate::audio::Beeper;
+use crate::impact_audio::ImpactAudio;
 use crate::ball::Ball;
 use crate::bricks::{Bricks, TipoTijolo};
 use crate::constants::*;
@@ -80,7 +80,7 @@ pub struct ImpactGame {
     pub power_ups: PowerUps,
     pub inimigos: Inimigos,
     pub projeteis: Vec<Projetil>,
-    pub beeper: Beeper,
+    pub audio: ImpactAudio,
     pub poderes_ativos: Vec<PoderAtivo>,
     pub mensagem: String,
     pub tempo_mensagem: f32,
@@ -106,7 +106,7 @@ impl ImpactGame {
             power_ups: PowerUps::novo(),
             inimigos: Inimigos::novo_nivel_1(1),
             projeteis: Vec::new(),
-            beeper: Beeper::novo(),
+            audio: ImpactAudio::novo(),
             poderes_ativos: Vec::new(),
             mensagem: String::new(),
             tempo_mensagem: 0.0,
@@ -285,7 +285,7 @@ impl ImpactGame {
             let pos_disparo = egui::Pos2::new(self.paddle.center_x(), self.paddle.top() - 5.0);
             self.projeteis.push(Projetil::novo(pos_disparo));
             self.tempo_ultimo_disparo = CANHAO_TEMPO_RECARGA;
-            self.beeper.bip_colisao_paddle();
+            self.audio.bip_colisao_paddle();
         }
 
         // ---------- PROJÉTEIS ----------
@@ -335,7 +335,7 @@ impl ImpactGame {
                     self.power_ups
                         .items
                         .push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
-                    self.beeper.bip_powerup();
+                    self.audio.bip_powerup();
                 }
             }
         }
@@ -411,7 +411,7 @@ impl ImpactGame {
                     let velocidade = self.bolas[bi].vel.length();
                     self.bolas[bi].vel = egui::Vec2::new(angulo.sin(), -angulo.cos()) * velocidade;
                     self.bolas[bi].pos.y = paddle_top - raio - 1.0;
-                    self.beeper.bip_colisao_paddle();
+                    self.audio.bip_colisao_paddle();
                 }
 
                 // Colisão bola vs tijolos
@@ -454,7 +454,7 @@ impl ImpactGame {
                     self.bolas[bi].vel.y *= -1.0;
                     self.pontuacao += 15;
                     inimigo.ativo = false;
-                    self.beeper.bip_colisao_tijolo();
+                    self.audio.bip_colisao_tijolo();
                 }
             }
 
@@ -475,7 +475,7 @@ impl ImpactGame {
                     self.bolas[bi].ativa = true;
                     self.bolas[bi].presa_raquete = false;
                     self.bolas[bi].vel = egui::Vec2::new(0.0, -self.bolas[bi].velocidade);
-                    self.beeper.bip_lancar_bola();
+                    self.audio.bip_lancar_bola();
                 }
             }
         }
@@ -491,17 +491,17 @@ impl ImpactGame {
                         TipoTijolo::Especial => 50,
                         TipoTijolo::Obstaculo => 0,
                     };
-                    self.beeper.bip_colisao_tijolo();
+                    self.audio.bip_colisao_tijolo();
                     if self.random_float() < 0.15 {
                         let pos = self.tijolos.bricks[idx].center();
                         let tipo_pu = self.tipo_powerup_aleatorio();
                         powerups_soltar.push((pos, tipo_pu));
-                        self.beeper.bip_powerup();
+                        self.audio.bip_powerup();
                     }
                 }
                 AcaoTijolo::Dano { idx } => {
                     self.tijolos.bricks[idx].vida -= 1;
-                    self.beeper.bip_colisao_tijolo();
+                    self.audio.bip_colisao_tijolo();
                 }
             }
         }
@@ -522,7 +522,7 @@ impl ImpactGame {
         // Se não sobrou nenhuma bola, perder vida
         if self.bolas.is_empty() {
             self.vidas -= 1;
-            self.beeper.bip_vida_perdida();
+            self.audio.bip_vida_perdida();
             // Resetar todos os poderes temporários ao perder uma vida
             self.poderes_ativos.clear();
             self.paddle.set_largura(RAQUETE_LARGURA_BASE);
@@ -530,7 +530,7 @@ impl ImpactGame {
                 self.vidas = 0;
                 self.terminou = true;
                 self.mostrar_mensagem("Fim de jogo", 2.0);
-                self.beeper.bip_fim_jogo();
+                self.audio.bip_fim_jogo();
             } else {
                 self.bolas.push(Ball::novo());
             }
@@ -552,15 +552,15 @@ impl ImpactGame {
 
             if tipo == TipoInimigo::Bomba {
                 self.paddle.atordoar(BOMBA_TEMPO_ATORDOAMENTO);
-                self.beeper.bip_vida_perdida();
+                self.audio.bip_vida_perdida();
                 self.mostrar_mensagem("RAQUETE ATORDOADA!", 2.0);
             } else {
                 self.vidas = self.vidas.saturating_sub(1);
-                self.beeper.bip_vida_perdida();
+                self.audio.bip_vida_perdida();
                 if self.vidas <= 0 {
                     self.terminou = true;
                     self.mostrar_mensagem("Fim de jogo", 2.0);
-                    self.beeper.bip_fim_jogo();
+                    self.audio.bip_fim_jogo();
                 } else {
                     self.mostrar_mensagem("Inimigo atingiu a raquete!", 1.5);
                 }
@@ -572,7 +572,7 @@ impl ImpactGame {
 
         if let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
             self.aplicar_power_up(tipo);
-            self.beeper.bip_powerup();
+            self.audio.bip_powerup();
         }
 
         // ---------- NÍVEL COMPLETO ----------
@@ -585,7 +585,7 @@ impl ImpactGame {
             self.poderes_ativos.clear();
             self.paddle.set_largura(RAQUETE_LARGURA_BASE);
             self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
-            self.beeper.bip_nivel_completo();
+            self.audio.bip_nivel_completo();
         }
 
         self.power_ups.limpar_fora_ecra();
