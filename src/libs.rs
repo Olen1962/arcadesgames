@@ -49,7 +49,7 @@ use egui::{
 };
 
 // -----------------------------------------------------------------------------
-// 1. Paleta Oficial GTK4 / Libadwaita & Cores de Destaque (AdwAccentColor)
+// 1. Paleta visual inspirada no Adwaita e cores de destaque
 // -----------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,7 +58,7 @@ pub enum ColorScheme {
     Dark,
 }
 
-/// Cores de destaque oficiais do Libadwaita (`AdwAccentColor` — GNOME 47+)
+/// Cores de destaque inspiradas na paleta Adwaita (referência GNOME 47+)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AdwAccent {
     Blue,
@@ -145,7 +145,7 @@ impl AdwAccent {
     }
 }
 
-/// Tokens semânticos exatos do Libadwaita (Adwaita Light / Dark)
+/// Tokens semânticos da identidade visual inspirada no Adwaita (claro / escuro)
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gtk4Palette {
     pub scheme: ColorScheme,
@@ -317,7 +317,7 @@ impl DecorationLayout {
     }
 }
 
-/// Configuração completa GTK4/Libadwaita pronta a partilhar entre projetos Rust
+/// Configuração visual comum, inspirada no Adwaita, pronta a reutilizar em projectos Rust
 #[derive(Debug, Clone)]
 pub struct Gtk4Config {
     pub scheme: ColorScheme,
@@ -345,7 +345,7 @@ impl Default for Gtk4Config {
 }
 
 impl Gtk4Config {
-    /// Configuração oficial Adwaita Light (GTK4 / Libadwaita)
+    /// Configuração visual clara, inspirada no Adwaita
     pub fn adwaita_light() -> Self {
         Self {
             scheme: ColorScheme::Light,
@@ -367,7 +367,7 @@ impl Gtk4Config {
         }
     }
 
-    /// Configuração oficial Adwaita Dark (GTK4 / Libadwaita)
+    /// Configuração visual escura, inspirada no Adwaita
     pub fn adwaita_dark() -> Self {
         Self {
             scheme: ColorScheme::Dark,
@@ -433,7 +433,7 @@ impl Gtk4Config {
     }
 
     /// Opcional: deteta apenas se o ambiente (FreeBSD/XFCE/GTK) está em modo escuro e a escala
-    /// de ecrã (`GDK_SCALE`), mantendo 100% a aparência visual Libadwaita/GTK4.
+    /// de ecrã (`GDK_SCALE`), mantendo a identidade visual comum inspirada no Adwaita.
     pub fn with_system_dark_preference(mut self) -> Self {
         let mut dark = false;
         if let Ok(gtk_theme) = env::var("GTK_THEME") {
@@ -485,7 +485,7 @@ impl Gtk4Config {
         };
     }
 
-    /// Opções prontas para `eframe::run_native` com janela GTK4 CSD (sem barra do XFWM4)
+    /// Opções para `eframe::run_native`, incluindo decoração de janela personalizada (CSD)
     pub fn native_options(&self, app_id: &str, inner_size: [f32; 2]) -> eframe::NativeOptions {
         let mut viewport = egui::ViewportBuilder::default()
             .with_app_id(app_id)
@@ -503,7 +503,7 @@ impl Gtk4Config {
         }
     }
 
-    /// Aplica fontes GTK4 e todo o estilo visual Libadwaita no arranque do `eframe`
+    /// Instala as fontes configuradas e aplica a identidade visual no arranque do `eframe`
     pub fn apply(&self, cc: &eframe::CreationContext<'_>) {
         self.install_fonts(&cc.egui_ctx);
         self.apply_to_ctx(&cc.egui_ctx);
@@ -524,7 +524,7 @@ impl Gtk4Config {
         self.apply_to_ctx(ctx);
     }
 
-    /// Reaplica dinamicamente o tema GTK4 ao `egui::Context` (ex: ao alternar Claro/Escuro)
+    /// Reaplica dinamicamente o tema visual ao `egui::Context` (por exemplo, ao alternar claro/escuro)
     pub fn apply_to_ctx(&self, ctx: &Context) {
         let mut style = Style::default();
         let p = &self.palette;
@@ -724,7 +724,7 @@ fn resolve_font_bytes(family: &str, monospace: bool) -> Option<Vec<u8>> {
 }
 
 // -----------------------------------------------------------------------------
-// 3. Biblioteca de Widgets GTK4 / Libadwaita (`gtk4`)
+// 3. Componentes visuais inspirados no Adwaita (`gtk4`, nome histórico)
 // -----------------------------------------------------------------------------
 
 pub mod gtk4 {
@@ -754,7 +754,7 @@ pub mod gtk4 {
             });
     }
 
-    /// `AdwHeaderBar` autêntica com `AdwWindowTitle` centrado, arrasto da janela e botões CSD
+    /// Barra superior inspirada na `AdwHeaderBar`, com título centrado, arrasto e botões CSD
     pub fn adw_header_bar(
         ui: &mut Ui,
         title: &str,
@@ -1257,7 +1257,7 @@ pub mod gtk4 {
         );
     }
 
-    /// `GtkSwitch` em cápsula com animação elástica idêntica ao GTK4
+    /// Interruptor em cápsula, com animação própria
     pub fn gtk_switch(ui: &mut Ui, on: &mut bool) -> Response {
         let cfg = active_config(ui.ctx());
         let p = &cfg.palette;
@@ -1458,7 +1458,7 @@ pub mod gtk4 {
         }
     }
 
-    /// `AdwSpinner` animado estilo GTK4
+    /// Indicador de actividade animado, inspirado no Adwaita
     pub fn adw_spinner(ui: &mut Ui, diameter: f32) {
         let cfg = active_config(ui.ctx());
         let p = &cfg.palette;
