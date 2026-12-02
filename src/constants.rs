@@ -152,6 +152,11 @@ pub const INIMIGO_DESCIDA_DISTANCIA: f32 = 20.0;
 pub const BOMBA_TEMPO_ATORDOAMENTO: f32 = 2.5;
 
 // -----------------------------------------------------------------------------
+// HUD: posição acima da área de jogo
+// -----------------------------------------------------------------------------
+pub const HUD_Y: f32 = 8.0;
+
+// -----------------------------------------------------------------------------
 // Power-ups: duração, velocidade de queda e letras identificativas
 // -----------------------------------------------------------------------------
 pub const POWERUP_RAIO: f32 = 8.0;

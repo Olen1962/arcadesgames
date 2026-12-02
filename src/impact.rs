@@ -485,6 +485,9 @@ impl ImpactGame {
         if self.bolas.is_empty() {
             self.vidas -= 1;
             self.beeper.bip_vida_perdida();
+            // Resetar todos os poderes temporários ao perder uma vida
+            self.poderes_ativos.clear();
+            self.paddle.set_largura(RAQUETE_LARGURA_BASE);
             if self.vidas <= 0 {
                 self.vidas = 0;
                 self.terminou = true;
@@ -540,6 +543,9 @@ impl ImpactGame {
             self.tijolos = Bricks::novo_nivel_1();
             self.inimigos = Inimigos::novo_nivel_1(self.nivel);
             self.bolas = vec![Ball::novo()];
+            // Resetar poderes temporários ao mudar de nível
+            self.poderes_ativos.clear();
+            self.paddle.set_largura(RAQUETE_LARGURA_BASE);
             self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
             self.beeper.bip_nivel_completo();
         }
@@ -611,9 +617,9 @@ impl ImpactGame {
             egui::StrokeKind::Inside,
         );
 
-        // --- HUD ---
-        let hud_x = campo_min.x + 12.0;
-        let hud_y = campo_min.y + 10.0;
+        // --- HUD (ACIMA da área de jogo, para não ser coberto pelos tijolos) ---
+        let hud_x = origem.x + 12.0;
+        let hud_y = origem.y + HUD_Y;
 
         painter.text(
             egui::Pos2::new(hud_x, hud_y),
@@ -672,7 +678,7 @@ impl ImpactGame {
             let w_ind = 24.0;
             let h_ind = 18.0;
             let rect_ind = egui::Rect::from_min_size(
-                egui::Pos2::new(indicador_x - w_ind, campo_min.y + 10.0),
+                egui::Pos2::new(indicador_x - w_ind, hud_y),
                 egui::Vec2::new(w_ind, h_ind),
             );
             painter.rect_filled(rect_ind, 4.0, cor.linear_multiply(0.4));
