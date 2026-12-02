@@ -943,7 +943,8 @@ pub mod gtk4 {
             let cfg = active_config(ui.ctx());
             let p = &cfg.palette;
             let full_rect = ui.available_rect_before_wrap();
-            let sw = sidebar_width.min((full_rect.width() * 0.4).max(160.0));
+            let max_sidebar_width = (full_rect.width().max(0.0) * 0.4).max(0.0);
+            let sw = sidebar_width.clamp(0.0, max_sidebar_width);
 
             let sidebar_rect = Rect::from_min_max(
                 full_rect.min,
