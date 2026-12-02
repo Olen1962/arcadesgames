@@ -6,12 +6,12 @@
 
 ### 1. Estrutura e integração
 
-- [ ] Confirmar que `libs.rs` é o ficheiro central da biblioteca visual.
-- [ ] Garantir que pode ser copiado directamente para outro projecto.
-- [ ] Confirmar integração através de `mod libs;`.
-- [ ] Evitar tornar obrigatória a criação de uma crate independente.
+- [x] Confirmar que `libs.rs` é o ficheiro central da biblioteca visual.
+- [x] Garantir que pode ser copiado directamente para outro projecto.
+- [x] Confirmar integração através de `mod libs;`.
+- [x] Evitar tornar obrigatória a criação de uma crate independente.
 - [ ] Manter o código organizado, legível e documentado.
-- [ ] Preservar uma versão de referência sob controlo de versões.
+- [x] Preservar uma versão de referência sob controlo de versões.
 
 ### 2. Independência de GTK
 
