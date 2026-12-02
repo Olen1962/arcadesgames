@@ -5,6 +5,7 @@ mod bricks;
 mod powerups;
 mod inimigos;
 mod impact;
+mod audio;
 mod libs;
 
 use eframe::egui;

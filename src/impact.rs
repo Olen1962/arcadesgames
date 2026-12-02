@@ -1,6 +1,7 @@
 //! # impact.rs
 //! Estado central do jogo Impact!: orquestra paddle, bola, tijolos, power-ups e inimigos.
 
+use crate::audio::Beeper;
 use crate::constants::*;
 use crate::ball::Ball;
 use crate::bricks::{Bricks, TipoTijolo};
@@ -18,6 +19,7 @@ pub struct ImpactGame {
     pub tijolos: Bricks,
     pub power_ups: PowerUps,
     pub inimigos: Inimigos,
+    pub beeper: Beeper,
     pub mensagem: String,
     pub tempo_mensagem: f32,
     pub terminou: bool,
@@ -35,6 +37,7 @@ impl ImpactGame {
             tijolos: Bricks::novo_nivel_1(),
             power_ups: PowerUps::novo(),
             inimigos: Inimigos::novo_nivel_1(1),
+            beeper: Beeper::novo(),
             mensagem: String::new(),
             tempo_mensagem: 0.0,
             terminou: false,
@@ -78,6 +81,7 @@ impl ImpactGame {
                 self.bola.ativa = true;
                 self.bola.presa_raquete = false;
                 self.bola.vel = egui::Vec2::new(0.0, -self.bola.velocidade);
+                self.beeper.bip_lancar_bola();
             }
         } else if self.bola.ativa {
             self.bola.atualizar(&self.paddle, ctx, 4);
@@ -90,10 +94,22 @@ impl ImpactGame {
                 && self.bola.left() <= self.paddle.right()
             {
                 self.bola.bounce_off_paddle(&self.paddle);
+                self.beeper.bip_colisao_paddle();
             }
 
             // Colisão bola vs tijolos (detetar primeiro, aplicar depois)
-            if let Some((idx, tipo)) = self.tijolos.colide(&self.bola) {
+            let mut tijolo_colidiu: Option<(usize, TipoTijolo)> = None;
+            for (idx, tijolo) in self.tijolos.bricks.iter().enumerate() {
+                if !tijolo.visivel {
+                    continue;
+                }
+                if colisao_circulo_ret(self.bola.pos, self.bola.raio, tijolo.rect) {
+                    tijolo_colidiu = Some((idx, tijolo.tipo));
+                    break;
+                }
+            }
+
+            if let Some((idx, tipo)) = tijolo_colidiu {
                 // Determinar eixo de ressalto
                 let overlap_x = (self.bola.right() - self.tijolos.bricks[idx].rect.left())
                     .min(self.tijolos.bricks[idx].rect.right() - self.bola.left());
@@ -108,7 +124,7 @@ impl ImpactGame {
 
                 // Aplicar dano ao tijolo
                 let mut destruir = false;
-                let mut pontos: i32;
+                let pontos: i32;
                 if self.tijolos.bricks[idx].vida > 1 {
                     self.tijolos.bricks[idx].vida -= 1;
                     pontos = 5;
@@ -121,6 +137,8 @@ impl ImpactGame {
                         TipoTijolo::Obstaculo => 0,
                     };
                 }
+
+                self.beeper.bip_colisao_tijolo();
 
                 if destruir {
                     self.tijolos.bricks[idx].visivel = false;
@@ -135,6 +153,7 @@ impl ImpactGame {
                             _ => TipoPowerUp::Multibola,
                         };
                         self.power_ups.items.push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
+                        self.beeper.bip_powerup();
                     }
                 }
 
@@ -153,14 +172,17 @@ impl ImpactGame {
                 self.bola.vel.y *= -1.0;
                 self.pontuacao += 15;
                 self.inimigos.items[idx].ativo = false;
+                self.beeper.bip_colisao_tijolo();
             }
 
             // Bola caiu abaixo do ecrã
             if self.bola.top() > ALTURA_JOGO {
                 self.vidas -= 1;
+                self.beeper.bip_vida_perdida();
                 if self.vidas <= 0 {
                     self.terminou = true;
                     self.mostrar_mensagem("Fim de jogo", 2.0);
+                    self.beeper.bip_fim_jogo();
                 } else {
                     self.bola = Ball::novo();
                 }
@@ -173,6 +195,7 @@ impl ImpactGame {
                 self.inimigos = Inimigos::novo_nivel_1(self.nivel);
                 self.bola = Ball::novo();
                 self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
+                self.beeper.bip_nivel_completo();
             }
         }
 
@@ -189,6 +212,7 @@ impl ImpactGame {
         if let Some(idx) = inimigo_atingiu_raquete {
             self.inimigos.items[idx].ativo = false;
             self.vidas = self.vidas.saturating_sub(1);
+            self.beeper.bip_vida_perdida();
             self.mostrar_mensagem("Inimigo atingiu a raquete!", 1.5);
         }
 
@@ -214,6 +238,7 @@ impl ImpactGame {
                     self.bola.vel *= 1.2;
                 }
             }
+            self.beeper.bip_powerup();
             self.mostrar_mensagem(
                 &format!("Power-up: {:?}", tipo),
                 1.5,
@@ -229,11 +254,57 @@ impl ImpactGame {
         let painter = ui.painter();
         let cursor = ui.cursor().min;
 
-        // Campo de jogo
+        // --- Moldura ranhurada ao redor da área de jogo ---
         let campo = egui::Rect::from_min_size(
             cursor,
             egui::Vec2::new(LARGURA_JOGO, ALTURA_JOGO),
         );
+
+        // Borda externa (cor forte)
+        painter.rect_stroke(
+            campo,
+            0.0,
+            egui::Stroke::new(2.0_f32, cores.campo_moldura_externa),
+            egui::StrokeKind::Inside,
+        );
+
+        // Efeito ranhurado: linhas internas paralelas (serrilhada)
+        let ranhura_cor = cores.campo_moldura_interna;
+        let espessura = 1.0_f32;
+        let offset = 3.0;
+
+        // Linhorizontais superior e inferior (ranhura)
+        painter.line_segment(
+            [
+                cursor + egui::Vec2::new(offset, offset),
+                cursor + egui::Vec2::new(LARGURA_JOGO - offset, offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+        painter.line_segment(
+            [
+                cursor + egui::Vec2::new(offset, ALTURA_JOGO - offset),
+                cursor + egui::Vec2::new(LARGURA_JOGO - offset, ALTURA_JOGO - offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+        // Linhas verticais esquerda e direita (ranhura)
+        painter.line_segment(
+            [
+                cursor + egui::Vec2::new(offset, offset),
+                cursor + egui::Vec2::new(offset, ALTURA_JOGO - offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+        painter.line_segment(
+            [
+                cursor + egui::Vec2::new(LARGURA_JOGO - offset, offset),
+                cursor + egui::Vec2::new(LARGURA_JOGO - offset, ALTURA_JOGO - offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+
+        // Fundo do campo
         painter.rect_filled(campo, 0.0, cores.fundo);
         painter.rect_stroke(
             campo,
@@ -242,11 +313,32 @@ impl ImpactGame {
             egui::StrokeKind::Inside,
         );
 
-        // HUD
+        // --- HUD superior (fora do campo) ---
         painter.text(
             cursor + egui::Vec2::new(10.0, -10.0),
             egui::Align2::LEFT_TOP,
-            format!("Impact!  Pontuação: {}  Vidas: {}  Nível: {}", self.pontuacao, self.vidas, self.nivel),
+            "IMPACT!",
+            egui::FontId::new(18.0, egui::FontFamily::Proportional),
+            cores.texto_titulo,
+        );
+        painter.text(
+            cursor + egui::Vec2::new(130.0, -10.0),
+            egui::Align2::LEFT_TOP,
+            format!("  PONTUAÇÃO: {}", self.pontuacao),
+            egui::FontId::new(14.0, egui::FontFamily::Proportional),
+            cores.texto_hud,
+        );
+        painter.text(
+            cursor + egui::Vec2::new(300.0, -10.0),
+            egui::Align2::LEFT_TOP,
+            format!("  VIDAS: {}", self.vidas),
+            egui::FontId::new(14.0, egui::FontFamily::Proportional),
+            cores.texto_hud,
+        );
+        painter.text(
+            cursor + egui::Vec2::new(420.0, -10.0),
+            egui::Align2::LEFT_TOP,
+            format!("  NÍVEL: {}", self.nivel),
             egui::FontId::new(14.0, egui::FontFamily::Proportional),
             cores.texto_hud,
         );
@@ -293,4 +385,13 @@ impl ImpactGame {
             );
         }
     }
+}
+
+fn colisao_circulo_ret(centro: egui::Pos2, raio: f32, rect: egui::Rect) -> bool {
+    let ponto_mais_proximo = egui::Pos2::new(
+        centro.x.clamp(rect.left(), rect.right()),
+        centro.y.clamp(rect.top(), rect.bottom()),
+    );
+    let dist = (centro - ponto_mais_proximo).length();
+    dist < raio
 }

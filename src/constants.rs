@@ -41,6 +41,8 @@ pub const TIJOLOS_ESPACO: f32 = 6.0;
 pub struct Cores {
     pub fundo: egui::Color32,
     pub campo_borda: egui::Color32,
+    pub campo_moldura_externa: egui::Color32,
+    pub campo_moldura_interna: egui::Color32,
 
     pub raquete_corpo: egui::Color32,
     pub raquete_borda: egui::Color32,
@@ -66,6 +68,7 @@ pub struct Cores {
     pub inimigo_bomba: egui::Color32,
 
     pub texto_hud: egui::Color32,
+    pub texto_titulo: egui::Color32,
     pub texto_mensagem: egui::Color32,
 }
 
@@ -74,6 +77,8 @@ impl Cores {
         Self {
             fundo: egui::Color32::from_rgb(0x0A, 0x0A, 0x12),
             campo_borda: egui::Color32::from_rgb(0x33, 0x33, 0x3B),
+            campo_moldura_externa: egui::Color32::from_rgb(0x35, 0x84, 0xE4),
+            campo_moldura_interna: egui::Color32::from_rgb(0x78, 0xAE, 0xED),
 
             raquete_corpo: egui::Color32::from_rgb(0xFF, 0xFF, 0xFF),
             raquete_borda: egui::Color32::from_rgb(0x35, 0x84, 0xE4),
@@ -99,6 +104,7 @@ impl Cores {
             inimigo_bomba: egui::Color32::from_rgb(0xC8, 0x88, 0x00),
 
             texto_hud: egui::Color32::WHITE,
+            texto_titulo: egui::Color32::from_rgb(0xFF, 0xE4, 0x5C),
             texto_mensagem: egui::Color32::WHITE,
         }
     }
