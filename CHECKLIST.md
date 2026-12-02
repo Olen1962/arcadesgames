@@ -23,14 +23,14 @@
 
 ### 3. Identidade e elementos visuais
 
-- [ ] Definir e manter uma paleta de cores coerente.
-- [ ] Definir tipografia e hierarquia textual.
-- [ ] Implementar apresentação de botões.
-- [ ] Implementar painéis e contentores.
-- [ ] Implementar margens e espaçamentos.
-- [ ] Implementar contornos e separadores.
-- [ ] Definir estados visuais dos controlos.
-- [ ] Avaliar suporte a temas claros e escuros.
+- [x] Definir e manter uma paleta de cores coerente.
+- [x] Definir tipografia e hierarquia textual.
+- [x] Implementar apresentação de botões.
+- [x] Implementar painéis e contentores.
+- [x] Implementar margens e espaçamentos.
+- [x] Implementar contornos e separadores.
+- [x] Definir estados visuais dos controlos.
+- [x] Avaliar suporte a temas claros e escuros.
 - [ ] Garantir coerência entre os elementos existentes e os novos.
 
 ### 4. Separação funcional
