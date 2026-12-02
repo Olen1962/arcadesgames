@@ -15,11 +15,11 @@
 
 ### 2. Independência de GTK
 
-- [ ] Confirmar ausência de GTK4.
-- [ ] Confirmar ausência de gtk-rs.
+- [x] Confirmar ausência de dependência directa de GTK4 no código e no `Cargo.toml`.
+- [x] Confirmar ausência de dependência directa de gtk-rs no código e no `Cargo.toml`.
 - [ ] Eliminar dependências indirectas de GTK, quando existam alternativas.
-- [ ] Não confundir semelhança visual com dependência técnica.
-- [ ] Preservar a identidade visual inspirada no GTK/Adwaita.
+- [x] Não confundir semelhança visual com dependência técnica.
+- [x] Preservar a identidade visual própria, inspirada no GTK/Adwaita.
 
 ### 3. Identidade e elementos visuais
 
