@@ -694,34 +694,58 @@ impl ImpactGame {
             );
         }
 
-        // Estatísticas distribuídas pela largura do campo (Verde + Branco brilhante)
+        // Estatísticas distribuídas uniformemente pela largura total do campo.
+        // Etiquetas a verde e valores a amarelo brilhante.
         let info_y = titulo_y + 34.0;
         let stats = [
-            (format!("PONTUAÇÃO: {}", self.pontuacao), cores.texto_hud),
-            (format!("VIDAS: {}", self.vidas), cores.texto_hud),
-            (format!("NÍVEL: {}", self.nivel), cores.texto_hud),
+            ("PONTUAÇÃO:", self.pontuacao.to_string()),
+            ("VIDAS:", self.vidas.to_string()),
+            ("NÍVEL:", self.nivel.to_string()),
         ];
-        let stat_largura_total = 300.0;
-        let stat_inicio = campo_centro_x - stat_largura_total * 0.5;
-        let espacamento = stat_largura_total / stats.len() as f32;
+        let cor_etiqueta = egui::Color32::from_rgb(0x00, 0xFF, 0x66);
+        let cor_valor = egui::Color32::from_rgb(0xFF, 0xFF, 0x00);
+        let fonte_stats = egui::FontId::new(16.0, egui::FontFamily::Proportional);
+        let espacamento_texto = 7.0;
 
-        for (i, (texto, cor)) in stats.iter().enumerate() {
-            let x = stat_inicio + i as f32 * espacamento + 10.0;
-            // Sombra verde escura para efeito de relevo
-            painter.text(
-                egui::Pos2::new(x + 1.0, info_y + 1.0),
-                egui::Align2::LEFT_TOP,
-                texto,
-                egui::FontId::new(16.0, egui::FontFamily::Proportional),
+        for (i, (etiqueta, valor)) in stats.iter().enumerate() {
+            // O centro de cada indicador fica a um terço, dois terços e três terços
+            // da largura do campo, mantendo margens simétricas.
+            let centro = campo_min.x + jogo_w * (i as f32 + 0.5) / stats.len() as f32;
+            let galley_etiqueta =
+                painter.layout_no_wrap((*etiqueta).to_string(), fonte_stats.clone(), cor_etiqueta);
+            let galley_valor =
+                painter.layout_no_wrap(valor.clone(), fonte_stats.clone(), cor_valor);
+            let largura_total =
+                galley_etiqueta.size().x + espacamento_texto + galley_valor.size().x;
+            let inicio_x = centro - largura_total * 0.5;
+
+            // Sombra discreta para reforçar a leitura sobre o fundo escuro.
+            painter.galley(
+                egui::Pos2::new(inicio_x + 1.0, info_y + 1.0),
+                galley_etiqueta.clone(),
                 egui::Color32::from_rgb(0x00, 0x40, 0x00),
             );
-            // Texto branco brilhante
-            painter.text(
-                egui::Pos2::new(x, info_y),
-                egui::Align2::LEFT_TOP,
-                texto,
-                egui::FontId::new(16.0, egui::FontFamily::Proportional),
-                egui::Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            painter.galley(
+                egui::Pos2::new(
+                    inicio_x + galley_etiqueta.size().x + espacamento_texto + 1.0,
+                    info_y + 1.0,
+                ),
+                galley_valor.clone(),
+                egui::Color32::from_rgb(0x40, 0x40, 0x00),
+            );
+
+            painter.galley(
+                egui::Pos2::new(inicio_x, info_y),
+                galley_etiqueta.clone(),
+                cor_etiqueta,
+            );
+            painter.galley(
+                egui::Pos2::new(
+                    inicio_x + galley_etiqueta.size().x + espacamento_texto,
+                    info_y,
+                ),
+                galley_valor,
+                cor_valor,
             );
         }
 
