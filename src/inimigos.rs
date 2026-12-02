@@ -11,7 +11,7 @@ use eframe::egui;
 
 /// Estado de movimento de um inimigo
 #[derive(Clone, Copy, PartialEq)]
-enum EstadoMovimento {
+pub(crate) enum EstadoMovimento {
     Flutuar,    // movimento normal
     Mergulhar,  // alien a mergulhar em direção à raquete
     Caiu,       // bomba a cair
