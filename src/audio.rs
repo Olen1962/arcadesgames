@@ -56,37 +56,6 @@ impl Beeper {
         }
     }
 
-    // --- Efeitos sonoros específicos do Impact! ---
-
-    pub fn bip_lancar_bola(&self) {
-        self.bip(440.0, 0.06, 0.15); // Lá médio, curto
-    }
-
-    pub fn bip_colisao_tijolo(&self) {
-        self.bip(880.0, 0.04, 0.10); // Lá agudo, muito curto
-    }
-
-    pub fn bip_colisao_paddle(&self) {
-        self.bip(220.0, 0.05, 0.12); // Lá grave
-    }
-
-    pub fn bip_powerup(&self) {
-        self.bip(660.0, 0.10, 0.15); // Mi médio
-    }
-
-    pub fn bip_vida_perdida(&self) {
-        self.bip(150.0, 0.30, 0.20); // Ré grave, mais longo
-    }
-
-    pub fn bip_fim_jogo(&self) {
-        self.bip(200.0, 0.15, 0.20);
-        self.bip(100.0, 0.40, 0.25);
-    }
-
-    pub fn bip_nivel_completo(&self) {
-        self.bip(523.25, 0.12, 0.15); // Do
-        self.bip(659.25, 0.12, 0.15); // Mi
-    }
 }
 
 impl Default for Beeper {
