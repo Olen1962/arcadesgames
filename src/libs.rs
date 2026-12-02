@@ -563,7 +563,7 @@ impl Gtk4Config {
             color: Color32::from_rgba_unmultiplied(0, 0, 0, if visuals.dark_mode { 95 } else { 26 }),
         };
 
-        // Estados de widget estilo Libadwaita (superfícies limpas, sem bordas pesadas)
+        // Estados visuais dos componentes (superfícies limpas, sem bordas pesadas)
         visuals.widgets.noninteractive.bg_fill = p.window_bg;
         visuals.widgets.noninteractive.weak_bg_fill = p.card_bg;
         visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p.divider_color);
@@ -606,7 +606,7 @@ impl Gtk4Config {
 
         style.visuals = visuals;
 
-        // Métricas e espaçamento HIG GNOME / Libadwaita
+        // Métricas e espaçamentos da identidade visual inspirada no Adwaita
         style.spacing.item_spacing = Vec2::new(8.0, 8.0);
         style.spacing.window_margin = Margin::same(18);
         style.spacing.button_padding = Vec2::new(14.0, 7.0);
@@ -623,7 +623,7 @@ impl Gtk4Config {
         style.spacing.scroll.bar_outer_margin = 3.0;
         style.animation_time = if self.animations { 0.16 } else { 0.0 };
 
-        // Escala tipográfica GTK4 / Libadwaita
+        // Hierarquia tipográfica da identidade visual comum
         let base = (self.font_size_pt * (96.0 / 72.0)).clamp(12.0, 22.0);
         let mono = (self.monospace_size_pt * (96.0 / 72.0)).clamp(11.0, 20.0);
 
