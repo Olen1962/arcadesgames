@@ -1,11 +1,12 @@
-//! # libs.rs — Biblioteca Visual GTK4 / Libadwaita para Rust + egui / eframe
+//! # libs.rs — Biblioteca visual comum para Rust + egui / eframe
 //!
-//! Módulo autónomo e reutilizável em múltiplos projetos Rust (`egui` 0.31+ / `eframe` 0.31+)
-//! para que qualquer aplicação escrita em `egui`/`eframe` (por exemplo em FreeBSD + XFCE)
-//! tenha aparência, tipografia, espaçamentos e widgets idênticos ao **GTK4 / Libadwaita**.
+//! Módulo autónomo e reutilizável em múltiplos projetos Rust (`egui` 0.31+ / `eframe` 0.31+).
+//! Disponibiliza uma identidade visual coerente, inspirada no GTK/Adwaita, sem utilizar GTK4
+//! nem gtk-rs. A apresentação é implementada com `egui` e pode ser incorporada directamente
+//! noutros projectos através deste ficheiro.
 //!
 //! ## Como reutilizar em diversos projetos
-//! 1. Copie este ficheiro para `src/libs.rs` (ou partilhe-o como crate local via `[lib] path = "libs.rs"`).
+//! 1. Copie este ficheiro para `src/libs.rs`.
 //! 2. No `main.rs`:
 //! ```rust,ignore
 //! mod libs;
@@ -14,12 +15,11 @@
 //! fn main() -> eframe::Result<()> {
 //!     let cfg = Gtk4Config::adwaita_light()
 //!         .with_accent(AdwAccent::Blue)
-//!         .with_system_dark_preference() // opcional: deteta apenas claro/escuro e escala
-//!         .with_csd(true);
+//!         .with_system_dark_preference();
 //!
-//!     let options = cfg.native_options("Minha App GTK4", [980.0, 660.0]);
+//!     let options = cfg.native_options("Minha aplicação", [980.0, 660.0]);
 //!     eframe::run_native(
-//!         "Minha App GTK4",
+//!         "Minha aplicação",
 //!         options,
 //!         Box::new(move |cc| {
 //!             cfg.apply(cc);
@@ -28,6 +28,9 @@
 //!     )
 //! }
 //! ```
+//!
+//! Os nomes históricos `gtk4` e `Gtk4Config` são mantidos nesta fase para preservar
+//! a compatibilidade com as aplicações existentes; não representam uma dependência de GTK.
 
 #![allow(dead_code, unused_imports)]
 
