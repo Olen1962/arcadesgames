@@ -1442,7 +1442,7 @@ pub mod gtk4 {
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new("⌕").color(p.muted_fg));
                     let resp = ui.add_sized(
-                        [ui.available_width() - 26.0, 22.0],
+                        [(ui.available_width() - 26.0).max(0.0), 22.0],
                         egui::TextEdit::singleline(query)
                             .hint_text(placeholder)
                             .frame(false),
