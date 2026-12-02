@@ -1234,9 +1234,7 @@ pub mod gtk4 {
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             let chevron = if open { "▾" } else { "▸" };
-                            if gtk_button_flat(ui, chevron).clicked() {
-                                open = !open;
-                            }
+                            ui.label(egui::RichText::new(chevron).color(p.muted_fg).size(16.0));
                         });
                     })
                     .response;
