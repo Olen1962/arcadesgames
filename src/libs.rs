@@ -1177,7 +1177,6 @@ pub mod gtk4 {
                         [ui.available_width(), 24.0],
                         egui::TextEdit::singleline(text)
                             .hint_text(hint)
-                            .margin(Margin::ZERO)
                             .frame(false),
                     );
                     resp_opt = Some(resp);
@@ -1334,7 +1333,7 @@ pub mod gtk4 {
             .ui(ui)
     }
 
-        /// `GtkButton.flat`
+    /// `GtkButton.flat`
     pub fn gtk_button_flat(ui: &mut Ui, label: &str) -> Response {
         let cfg = active_config(ui.ctx());
         let p = &cfg.palette;
@@ -1345,7 +1344,6 @@ pub mod gtk4 {
             .min_size(Vec2::new(32.0, 32.0))
             .ui(ui)
     }
-
 
     /// Grupo de botões unidos `.linked` (ex: alternadores de vista na HeaderBar)
     pub fn gtk_linked_tabs(ui: &mut Ui, selected: &mut usize, labels: &[&str]) -> bool {

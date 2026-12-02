@@ -1,8 +1,8 @@
 //! # inimigos.rs
 //! Entidades flutuantes (corpos espaciais, aliens, bombas) que desviam a bola.
 
-use crate::constants::*;
 use crate::ball::Ball;
+use crate::constants::*;
 use crate::paddle::Paddle;
 use eframe::egui;
 
@@ -74,7 +74,11 @@ impl Inimigo {
         if !self.ativo {
             return false;
         }
-        (self.pos - paddle.rect.center()).length() < self.raio + RAQUETE_ALTURA
+        let mais_proximo = egui::Pos2::new(
+            self.pos.x.clamp(paddle.left(), paddle.right()),
+            self.pos.y.clamp(paddle.top(), paddle.bottom()),
+        );
+        (self.pos - mais_proximo).length() < self.raio
     }
 
     pub fn colide_com_bola(&self, ball: &Ball) -> bool {
@@ -102,7 +106,7 @@ impl Inimigos {
             };
             let pos = egui::Pos2::new(
                 MARGEM_ESQUERDA + 80.0 + i as f32 * 120.0,
-                MARGEM_TOPO + 60.0,
+                MARGEM_TOPO + 94.0,
             );
             let velocidade = 60.0 + nivel as f32 * 10.0;
             items.push(Inimigo::novo(pos, tipo, velocidade));

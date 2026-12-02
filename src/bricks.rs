@@ -1,8 +1,8 @@
 //! # bricks.rs
 //! Grelha de tijolos: tipos, colisão AABB e desenho com efeito 3D (sombra + borda).
 
-use crate::constants::*;
 use crate::ball::Ball;
+use crate::constants::*;
 use eframe::egui;
 
 pub struct Brick {
@@ -30,7 +30,7 @@ impl Bricks {
         for row in 0..TIJOLOS_LINHAS {
             for col in 0..TIJOLOS_COLUNAS {
                 let x = MARGEM_ESQUERDA + col as f32 * (TIJOLOS_LARGURA + TIJOLOS_ESPACO);
-                let y = MARGEM_TOPO + row as f32 * (TIJOLOS_ALTURA + TIJOLOS_ESPACO);
+                let y = MARGEM_TOPO + 34.0 + row as f32 * (TIJOLOS_ALTURA + TIJOLOS_ESPACO);
                 let rect = egui::Rect::from_min_size(
                     egui::Pos2::new(x, y),
                     egui::Vec2::new(TIJOLOS_LARGURA, TIJOLOS_ALTURA),

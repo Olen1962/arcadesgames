@@ -1,17 +1,16 @@
-mod constants;
-mod paddle;
+mod audio;
 mod ball;
 mod bricks;
-mod powerups;
-mod inimigos;
+mod constants;
 mod impact;
-mod audio;
+mod inimigos;
 mod libs;
+mod paddle;
+mod powerups;
 
 use eframe::egui;
 use impact::ImpactGame;
-use libs::gtk4;
-use libs::Gtk4Config;
+use libs::{gtk4, Gtk4Config};
 
 use constants::Cores;
 
@@ -43,19 +42,28 @@ impl eframe::App for ArcadeApp {
             return;
         }
 
+        let mut voltar_menu = false;
+
         match &mut self.tela {
             Tela::Menu => {
                 desenhar_menu(ctx, &mut self.tela, &mut self.sair);
             }
             Tela::Jogo(jogo) => {
-                gtk4::adw_application_window(ctx, |ui| {
-                    jogo.update(ctx, _frame);
-                    jogo.desenhar(ui, &self.cores);
-                });
-                if jogo.terminou {
-                    self.tela = Tela::Menu;
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        jogo.update(ctx, _frame);
+                        jogo.desenhar(ui, &self.cores);
+                    });
+
+                if jogo.terminou && jogo.tempo_mensagem <= 0.0 {
+                    voltar_menu = true;
                 }
             }
+        }
+
+        if voltar_menu {
+            self.tela = Tela::Menu;
         }
     }
 }

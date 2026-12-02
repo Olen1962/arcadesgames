@@ -2,12 +2,12 @@
 //! Estado central do jogo Impact!: orquestra paddle, bola, tijolos, power-ups e inimigos.
 
 use crate::audio::Beeper;
-use crate::constants::*;
 use crate::ball::Ball;
 use crate::bricks::{Bricks, TipoTijolo};
+use crate::constants::*;
 use crate::inimigos::Inimigos;
 use crate::paddle::Paddle;
-use crate::powerups::{PowerUps, PowerUp};
+use crate::powerups::{PowerUp, PowerUps};
 use eframe::egui;
 
 pub struct ImpactGame {
@@ -65,7 +65,11 @@ impl ImpactGame {
         let dt = ctx.input(|i| i.predicted_dt).clamp(0.0, 1.0 / 30.0);
 
         if self.tempo_mensagem > 0.0 {
-            self.tempo_mensagem -= dt;
+            self.tempo_mensagem = (self.tempo_mensagem - dt).max(0.0);
+        }
+
+        if self.terminou {
+            return;
         }
 
         // Atualizar paddle
@@ -180,6 +184,7 @@ impl ImpactGame {
                 self.vidas -= 1;
                 self.beeper.bip_vida_perdida();
                 if self.vidas <= 0 {
+                    self.vidas = 0;
                     self.terminou = true;
                     self.mostrar_mensagem("Fim de jogo", 2.0);
                     self.beeper.bip_fim_jogo();
@@ -207,13 +212,20 @@ impl ImpactGame {
         for (idx, inimigo) in self.inimigos.items.iter().enumerate() {
             if inimigo.ativo && inimigo.colide_com_raquete(&self.paddle) {
                 inimigo_atingiu_raquete = Some(idx);
+                break;
             }
         }
         if let Some(idx) = inimigo_atingiu_raquete {
             self.inimigos.items[idx].ativo = false;
             self.vidas = self.vidas.saturating_sub(1);
             self.beeper.bip_vida_perdida();
-            self.mostrar_mensagem("Inimigo atingiu a raquete!", 1.5);
+            if self.vidas <= 0 {
+                self.terminou = true;
+                self.mostrar_mensagem("Fim de jogo", 2.0);
+                self.beeper.bip_fim_jogo();
+            } else {
+                self.mostrar_mensagem("Inimigo atingiu a raquete!", 1.5);
+            }
         }
 
         // Atualizar power-ups
@@ -229,20 +241,23 @@ impl ImpactGame {
                     self.paddle.set_largura(self.paddle.largura_base * 0.6);
                 }
                 TipoPowerUp::VelocidadeLenta => {
-                    self.bola.vel *= 0.6;
+                    self.bola.velocidade = (self.bola.velocidade * 0.75).max(150.0);
+                    if self.bola.vel.length() > 0.0 {
+                        self.bola.vel = self.bola.vel.normalized() * self.bola.velocidade;
+                    }
                 }
                 TipoPowerUp::VidaExtra => {
                     self.vidas += 1;
                 }
                 TipoPowerUp::Multibola => {
-                    self.bola.vel *= 1.2;
+                    self.bola.velocidade = (self.bola.velocidade * 1.15).min(650.0);
+                    if self.bola.vel.length() > 0.0 {
+                        self.bola.vel = self.bola.vel.normalized() * self.bola.velocidade;
+                    }
                 }
             }
             self.beeper.bip_powerup();
-            self.mostrar_mensagem(
-                &format!("Power-up: {:?}", tipo),
-                1.5,
-            );
+            self.mostrar_mensagem(&format!("Power-up: {:?}", tipo), 1.5);
         }
 
         // Limpar entidades fora do ecrã
@@ -252,60 +267,24 @@ impl ImpactGame {
 
     pub fn desenhar(&self, ui: &mut egui::Ui, cores: &Cores) {
         let painter = ui.painter();
-        let cursor = ui.cursor().min;
 
-        // --- Moldura ranhurada ao redor da área de jogo ---
-        let campo = egui::Rect::from_min_size(
-            cursor,
-            egui::Vec2::new(LARGURA_JOGO, ALTURA_JOGO),
-        );
+        // Área disponível completa do painel (preenche a janela)
+        let area_disponivel = ui.available_rect_before_wrap();
+        let origem = area_disponivel.min;
 
-        // Borda externa (cor forte)
-        painter.rect_stroke(
-            campo,
-            0.0,
-            egui::Stroke::new(2.0_f32, cores.campo_moldura_externa),
-            egui::StrokeKind::Inside,
-        );
+        // Fundo preto em TODA a janela
+        painter.rect_filled(area_disponivel, 0.0, cores.fundo);
 
-        // Efeito ranhurado: linhas internas paralelas (serrilhada)
-        let ranhura_cor = cores.campo_moldura_interna;
-        let espessura = 1.0_f32;
-        let offset = 3.0;
-
-        // Linhorizontais superior e inferior (ranhura)
-        painter.line_segment(
-            [
-                cursor + egui::Vec2::new(offset, offset),
-                cursor + egui::Vec2::new(LARGURA_JOGO - offset, offset),
-            ],
-            egui::Stroke::new(espessura, ranhura_cor),
-        );
-        painter.line_segment(
-            [
-                cursor + egui::Vec2::new(offset, ALTURA_JOGO - offset),
-                cursor + egui::Vec2::new(LARGURA_JOGO - offset, ALTURA_JOGO - offset),
-            ],
-            egui::Stroke::new(espessura, ranhura_cor),
-        );
-        // Linhas verticais esquerda e direita (ranhura)
-        painter.line_segment(
-            [
-                cursor + egui::Vec2::new(offset, offset),
-                cursor + egui::Vec2::new(offset, ALTURA_JOGO - offset),
-            ],
-            egui::Stroke::new(espessura, ranhura_cor),
-        );
-        painter.line_segment(
-            [
-                cursor + egui::Vec2::new(LARGURA_JOGO - offset, offset),
-                cursor + egui::Vec2::new(LARGURA_JOGO - offset, ALTURA_JOGO - offset),
-            ],
-            egui::Stroke::new(espessura, ranhura_cor),
-        );
+        // --- Área de jogo centrada (760x520 lógica) ---
+        let jogo_w = LARGURA_JOGO;
+        let jogo_h = ALTURA_JOGO;
+        let centro_x = origem.x + area_disponivel.width() * 0.5;
+        let centro_y = origem.y + area_disponivel.height() * 0.5;
+        let campo_min = egui::Pos2::new(centro_x - jogo_w * 0.5, centro_y - jogo_h * 0.5);
+        let campo = egui::Rect::from_min_size(campo_min, egui::Vec2::new(jogo_w, jogo_h));
 
         // Fundo do campo
-        painter.rect_filled(campo, 0.0, cores.fundo);
+        painter.rect_filled(campo, 0.0, egui::Color32::from_rgb(0x0A, 0x0A, 0x12));
         painter.rect_stroke(
             campo,
             0.0,
@@ -313,57 +292,99 @@ impl ImpactGame {
             egui::StrokeKind::Inside,
         );
 
-        // --- HUD superior (fora do campo) ---
+        // --- Moldura ranhurada ao redor da área de jogo ---
+        painter.rect_stroke(
+            campo,
+            0.0,
+            egui::Stroke::new(2.0_f32, cores.campo_moldura_externa),
+            egui::StrokeKind::Inside,
+        );
+
+        let ranhura_cor = cores.campo_moldura_interna;
+        let espessura = 1.0_f32;
+        let offset = 3.0;
+
+        painter.line_segment(
+            [
+                campo_min + egui::Vec2::new(offset, offset),
+                campo_min + egui::Vec2::new(jogo_w - offset, offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+        painter.line_segment(
+            [
+                campo_min + egui::Vec2::new(offset, jogo_h - offset),
+                campo_min + egui::Vec2::new(jogo_w - offset, jogo_h - offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+        painter.line_segment(
+            [
+                campo_min + egui::Vec2::new(offset, offset),
+                campo_min + egui::Vec2::new(offset, jogo_h - offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+        painter.line_segment(
+            [
+                campo_min + egui::Vec2::new(jogo_w - offset, offset),
+                campo_min + egui::Vec2::new(jogo_w - offset, jogo_h - offset),
+            ],
+            egui::Stroke::new(espessura, ranhura_cor),
+        );
+
+        // --- HUD dentro do campo (topo esquerdo) ---
+        let hud_x = campo_min.x + 12.0;
+        let hud_y = campo_min.y + 10.0;
         painter.text(
-            cursor + egui::Vec2::new(10.0, -10.0),
+            egui::Pos2::new(hud_x, hud_y),
             egui::Align2::LEFT_TOP,
             "IMPACT!",
             egui::FontId::new(18.0, egui::FontFamily::Proportional),
             cores.texto_titulo,
         );
         painter.text(
-            cursor + egui::Vec2::new(130.0, -10.0),
+            egui::Pos2::new(hud_x + 140.0, hud_y),
             egui::Align2::LEFT_TOP,
-            format!("  PONTUAÇÃO: {}", self.pontuacao),
+            format!("PONTUAÇÃO: {}", self.pontuacao),
             egui::FontId::new(14.0, egui::FontFamily::Proportional),
             cores.texto_hud,
         );
         painter.text(
-            cursor + egui::Vec2::new(300.0, -10.0),
+            egui::Pos2::new(hud_x + 300.0, hud_y),
             egui::Align2::LEFT_TOP,
-            format!("  VIDAS: {}", self.vidas),
+            format!("VIDAS: {}", self.vidas),
             egui::FontId::new(14.0, egui::FontFamily::Proportional),
             cores.texto_hud,
         );
         painter.text(
-            cursor + egui::Vec2::new(420.0, -10.0),
+            egui::Pos2::new(hud_x + 420.0, hud_y),
             egui::Align2::LEFT_TOP,
-            format!("  NÍVEL: {}", self.nivel),
+            format!("NÍVEL: {}", self.nivel),
             egui::FontId::new(14.0, egui::FontFamily::Proportional),
             cores.texto_hud,
         );
 
         // Tijolos
-        self.tijolos.desenhar(&painter, cursor, cores);
+        self.tijolos.desenhar(&painter, campo_min, cores);
 
         // Inimigos
-        self.inimigos.desenhar_todos(&painter, cursor, cores);
+        self.inimigos.desenhar_todos(&painter, campo_min, cores);
 
         // Power-ups
-        self.power_ups.desenhar_todos(&painter, cursor, cores);
+        self.power_ups.desenhar_todos(&painter, campo_min, cores);
 
         // Paddle
-        self.paddle.desenhar(&painter, cursor, cores);
+        self.paddle.desenhar(&painter, campo_min, cores);
 
         // Bola
-        self.bola.desenhar(&painter, cursor, cores);
+        self.bola.desenhar(&painter, campo_min, cores);
 
         // Mensagens flutuantes
         if !self.mensagem.is_empty() && self.tempo_mensagem > 0.0 {
             let alpha = (self.tempo_mensagem.clamp(0.0, 1.0) * 255.0) as u8;
             let cor = egui::Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, alpha);
-            let centro = cursor
-                + egui::Vec2::new(LARGURA_JOGO * 0.5, ALTURA_JOGO * 0.5);
+            let centro = campo_min + egui::Vec2::new(LARGURA_JOGO * 0.5, ALTURA_JOGO * 0.5);
             painter.text(
                 centro,
                 egui::Align2::CENTER_CENTER,
@@ -373,9 +394,8 @@ impl ImpactGame {
             );
         }
 
-        if self.bola.presa_raquete {
-            let centro = cursor
-                + egui::Vec2::new(LARGURA_JOGO * 0.5, ALTURA_JOGO * 0.35);
+        if self.bola.presa_raquete && !self.terminou {
+            let centro = campo_min + egui::Vec2::new(LARGURA_JOGO * 0.5, ALTURA_JOGO * 0.45);
             painter.text(
                 centro,
                 egui::Align2::CENTER_CENTER,
