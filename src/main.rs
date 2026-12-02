@@ -1,3 +1,9 @@
+mod constants;
+mod paddle;
+mod ball;
+mod bricks;
+mod powerups;
+mod inimigos;
 mod impact;
 mod libs;
 
@@ -6,34 +12,46 @@ use impact::ImpactGame;
 use libs::gtk4;
 use libs::Gtk4Config;
 
-/// Telas da aplicação
+use constants::Cores;
+
 enum Tela {
     Menu,
     Jogo(ImpactGame),
 }
 
-/// Aplicação principal Arcade Games
 struct ArcadeApp {
     tela: Tela,
+    sair: bool,
+    cores: Cores,
 }
 
 impl Default for ArcadeApp {
     fn default() -> Self {
         Self {
             tela: Tela::Menu,
+            sair: false,
+            cores: Cores::neon(),
         }
     }
 }
 
 impl eframe::App for ArcadeApp {
-    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.sair {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            return;
+        }
+
         match &mut self.tela {
             Tela::Menu => {
-                desenhar_menu(ctx, frame, &mut self.tela);
+                desenhar_menu(ctx, &mut self.tela, &mut self.sair);
             }
             Tela::Jogo(jogo) => {
-                jogo.update(ctx, frame);
-                if jogo.terminou() {
+                gtk4::adw_application_window(ctx, |ui| {
+                    jogo.update(ctx, _frame);
+                    jogo.desenhar(ui, &self.cores);
+                });
+                if jogo.terminou {
                     self.tela = Tela::Menu;
                 }
             }
@@ -41,7 +59,6 @@ impl eframe::App for ArcadeApp {
     }
 }
 
-/// Ponto de entrada da aplicação
 fn main() -> eframe::Result<()> {
     let cfg = Gtk4Config::load_freebsd_xfce().with_accent(libs::AdwAccent::Blue);
     eframe::run_native(
@@ -54,27 +71,22 @@ fn main() -> eframe::Result<()> {
     )
 }
 
-/// Ecrã inicial com estilo Adwaita / GTK4
-fn desenhar_menu(ctx: &egui::Context, frame: &mut eframe::Frame, tela: &mut Tela) {
+fn desenhar_menu(ctx: &egui::Context, tela: &mut Tela, sair: &mut bool) {
     gtk4::adw_application_window(ctx, |ui| {
-        // Header bar com título centrado e botão sair à direita
         gtk4::adw_header_bar(
             ui,
             "Arcade Games",
             Some("Impact! • Breakout estilo ZX Spectrum 1988"),
-            |_ui| {
-                // lado esquerdo vazio
-            },
+            |_ui| {},
             |ui| {
                 if gtk4::gtk_button_destructive(ui, "Sair").clicked() {
-                    frame.close();
+                    *sair = true;
                 }
             },
         );
 
         ui.add_space(24.0);
 
-        // Conteúdo centrado com clamp
         gtk4::adw_clamp(ui, 520.0, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(20.0);
@@ -97,7 +109,6 @@ fn desenhar_menu(ctx: &egui::Context, frame: &mut eframe::Frame, tela: &mut Tela
                 }
                 ui.add_space(12.0);
                 if gtk4::gtk_button_flat(ui, "Editor de níveis").clicked() {
-                    // Placeholder futuro
                     gtk4::adw_toast(ctx, "Editor de níveis ainda não implementado");
                 }
             });
