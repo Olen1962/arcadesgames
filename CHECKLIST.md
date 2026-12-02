@@ -35,12 +35,19 @@
 
 ### 4. Separação funcional
 
-- [ ] Manter `libs.rs` dedicado à apresentação visual.
-- [ ] Não incorporar funcionalidades específicas sem necessidade.
-- [ ] Separar menus, diálogos e outras funcionalidades em módulos próprios.
-- [ ] Separar mecanismos de áudio e gestão de ficheiros.
-- [ ] Permitir que módulos funcionais utilizem a apresentação visual comum.
+- [x] Manter `libs.rs` dedicado à apresentação visual comum.
+- [x] Não incorporar funcionalidades específicas da aplicação sem necessidade.
+- [ ] Separar menus, diálogos e outras funcionalidades reutilizáveis em módulos próprios, quando existirem.
+- [x] Manter o mecanismo de áudio em módulo próprio (`audio.rs`).
+- [ ] Manter a gestão de ficheiros em módulo próprio, caso venha a ser implementada.
+- [x] Permitir que a aplicação combine a apresentação visual comum com os módulos funcionais.
 - [ ] Evitar duplicação de código entre aplicações.
+
+**Resultado da auditoria ao código actual:**
+- `libs.rs` não importa nem utiliza `rodio`, áudio, diálogos de ficheiros ou operações de gestão de ficheiros. As operações de leitura de ficheiros e execução de `fc-match` destinam-se exclusivamente à detecção de preferências visuais e à instalação de fontes.
+- `audio.rs` contém o mecanismo de áudio e não depende da biblioteca visual.
+- `main.rs` integra `libs.rs` na aplicação; o menu principal é específico desta aplicação e permanece na camada de composição.
+- A apresentação gráfica específica do jogo continua junto da lógica do jogo. Não foi movida para `libs.rs`, pois não constitui um componente visual genérico reutilizável.
 
 ### 5. Portabilidade
 
