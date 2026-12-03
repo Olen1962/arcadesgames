@@ -35,8 +35,9 @@ impl Bricks {
                     egui::Vec2::new(TIJOLOS_LARGURA, TIJOLOS_ALTURA),
                 );
 
+                // O nível inicial não contém obstáculos indestrutíveis.
+                // Mantemos os restantes tipos para variar a resistência e a pontuação.
                 let tipo = match (row, col) {
-                    (_, c) if c % 5 == 0 => TipoTijolo::Obstaculo,
                     (r, _) if r % 3 == 0 => TipoTijolo::Duplo,
                     (r, c) if (r + c) % 4 == 0 => TipoTijolo::Especial,
                     _ => TipoTijolo::Normal,
