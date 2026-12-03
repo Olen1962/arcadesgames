@@ -37,7 +37,9 @@ pub const TIJOLOS_ESPACO: f32 = 6.0;
 
 // -----------------------------------------------------------------------------
 // Paleta de cores 32-bit (mais rica que as 15 cores do ZX Spectrum)
+// Os campos não usados pelo Impact! ficam disponíveis para outros jogos.
 // -----------------------------------------------------------------------------
+#[allow(dead_code)]
 pub struct Cores {
     pub fundo: egui::Color32,
     pub campo_borda: egui::Color32,
