@@ -25,7 +25,6 @@ pub struct Inimigo {
     pub ativo: bool,
     pub timer: f32,
     pub estado: EstadoMovimento,
-    pub tempo_atordoamento: f32, // para bombas: tempo restante de atordoamento
 }
 
 impl Inimigo {
@@ -44,7 +43,6 @@ impl Inimigo {
             ativo: true,
             timer: 0.0,
             estado,
-            tempo_atordoamento: 0.0,
         }
     }
 
@@ -204,14 +202,6 @@ impl Inimigo {
         (ball.pos - self.pos).length() < ball.raio + self.raio
     }
 
-    /// Se é uma bomba, devolve o tempo de atordoamento
-    pub fn tempo_atordoamento_bomba(&self) -> f32 {
-        if self.tipo == TipoInimigo::Bomba {
-            BOMBA_TEMPO_ATORDOAMENTO
-        } else {
-            0.0
-        }
-    }
 }
 
 pub struct Inimigos {
@@ -255,7 +245,5 @@ impl Inimigos {
         }
     }
 
-    pub fn tem_ativo(&self) -> bool {
-        self.items.iter().any(|i| i.ativo)
-    }
+}
 }
