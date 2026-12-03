@@ -201,7 +201,6 @@ impl Inimigo {
         }
         (ball.pos - self.pos).length() < ball.raio + self.raio
     }
-
 }
 
 pub struct Inimigos {
@@ -244,6 +243,4 @@ impl Inimigos {
             inimigo.desenhar(painter, offset, cores);
         }
     }
-
-}
 }
