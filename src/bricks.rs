@@ -1,7 +1,6 @@
 //! # bricks.rs
 //! Grelha de tijolos: tipos, colisão AABB e desenho com efeito 3D (sombra + borda).
 
-use crate::ball::Ball;
 use crate::constants::*;
 use eframe::egui;
 
@@ -98,31 +97,10 @@ impl Bricks {
         }
     }
 
-    /// Colisão AABB bola vs tijolos. Devolve o índice do tijolo atingido e o tipo,
-    /// para o chamador aplicar dano fora do empréstimo imutável.
-    pub fn colide(&self, ball: &Ball) -> Option<(usize, TipoTijolo)> {
-        for (idx, b) in self.bricks.iter().enumerate() {
-            if !b.visivel {
-                continue;
-            }
-
-            let overlap_x = (ball.right() - b.rect.left()).min(b.rect.right() - ball.left());
-            let overlap_y = (ball.bottom() - b.rect.top()).min(b.rect.bottom() - ball.top());
-
-            if overlap_x > 0.0 && overlap_y > 0.0 {
-                return Some((idx, b.tipo));
-            }
-        }
-        None
-    }
-
     pub fn todos_destruidos_ou_indestrutiveis(&self) -> bool {
         self.bricks.iter().all(|b| !b.visivel || b.tipo == TipoTijolo::Obstaculo)
     }
 
-    pub fn contar_restantes(&self) -> usize {
-        self.bricks.iter().filter(|b| b.visivel && b.tipo != TipoTijolo::Obstaculo).count()
-    }
 }
 
 // Helper para aceder às cores (evita passar Cores por todo lado)
