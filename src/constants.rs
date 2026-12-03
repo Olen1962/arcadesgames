@@ -145,8 +145,6 @@ pub enum TipoInimigo {
 // -----------------------------------------------------------------------------
 pub const INIMIGO_RAIO: f32 = 10.0;
 pub const INIMIGO_VELOCIDADE_BASE: f32 = 60.0;
-pub const INIMIGO_DESCIDA_PERIODO: f32 = 2.0;
-pub const INIMIGO_DESCIDA_DISTANCIA: f32 = 20.0;
 
 // Bomba: tempo de atordoamento da raquete (segundos)
 pub const BOMBA_TEMPO_ATORDOAMENTO: f32 = 2.5;
@@ -166,12 +164,6 @@ pub const POWERUP_VELOCIDADE_QUEDA: f32 = 100.0;
 pub const POWERUP_DURACAO_PADRAO: f32 = 8.0;
 
 // Letras identificativas dentro das cápsulas
-pub const LETRA_MULTIBOLA: char = 'M';  // M = Multiball (3 bolas)
-pub const LETRA_ALARGAMENTO: char = 'A'; // A = Alargamento da raquete
-pub const LETRA_DESTRUIDORA: char = 'D'; // D = Bola destruidora (passa através)
-pub const LETRA_CANHAO: char = 'C';      // C = Canhão (disparar projéteis)
-pub const LETRA_VIDA_EXTRA: char = 'V';  // V = Vida extra
-pub const LETRA_VELOCIDADE: char = 'S';  // S = Velocidade lenta (slow motion)
 
 // Canhão: projéteis
 pub const CANHAO_PROJETIL_RAIO: f32 = 3.0;
