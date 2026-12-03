@@ -111,10 +111,6 @@ impl PowerUps {
         Self { items: Vec::new() }
     }
 
-    pub fn soltar(&mut self, pos: egui::Pos2, tipo: TipoPowerUp, seed: &mut u32) {
-        self.items.push(PowerUp::novo(pos, tipo, seed));
-    }
-
     pub fn atualizar_todos(&mut self, dt: f32) {
         for pu in self.items.iter_mut() {
             if pu.ativo {
