@@ -57,4 +57,3 @@ impl Ball {
         self.pos.y - self.raio
     }
 }
-}
