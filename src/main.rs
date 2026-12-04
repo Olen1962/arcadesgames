@@ -68,7 +68,7 @@ impl eframe::App for ArcadeApp {
                             |ui| {
                                 ui.label(
                                     egui::RichText::new(
-                                        "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
+                                        "←/→ / A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
                                     )
                                     .size(13.0)
                                     .strong()
@@ -205,7 +205,7 @@ fn desenhar_menu(
 
             widgets::adw_banner(
                 ui,
-                "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
+                "←/→ / A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
                 None,
             );
         });
