@@ -77,7 +77,7 @@
 - [x] Definir API pública neutra (`VisualConfig`, `VisualPalette` e `widgets`).
 - [x] Preservar aliases para compatibilidade com a API histórica.
 - [x] Criar um projecto de demonstração independente em `examples/visual-library-demo/`, com cópia própria de `libs.rs`.
-- [ ] Validar por compilação e execução a reutilização através do projecto independente mínimo.
+- [x] Validar por compilação e execução a reutilização através do projecto independente mínimo.
 - [ ] Manter uma versão de referência actualizada.
 - [ ] Registar as alterações relevantes.
 - [ ] Avaliar se novos elementos visuais são de utilidade geral.
@@ -142,7 +142,7 @@ A biblioteca será considerada numa versão utilizável quando:
 - [x] Aplicação actualizada para consumir a API neutra.
 - [x] Utilizador confirmou arranque, menu, jogo, regresso ao menu e saída.
 - [x] Criar projecto mínimo independente que incorpora uma cópia de `libs.rs` e declara apenas `eframe` / `egui`.
-- [ ] Compilar e executar o projecto independente no sistema de teste.
+- [x] Compilar e executar o projecto independente no sistema de teste.
 - [ ] Validar compilação de produção e portabilidade noutros sistemas.
 
 **Nota:** a biblioteca continua a utilizar `egui` / `eframe` como backend gráfico. A sua reutilização exige declarar estas dependências no `Cargo.toml` do projecto que a incorporar.
@@ -162,3 +162,6 @@ A biblioteca será considerada numa versão utilizável quando:
 - [x] Identificar a linha vertical como scrollbar (não é cursor nem defeito); confirmar funcionamento da roda do rato, realce ao passar o ponteiro e cor associada à cor de destaque.
 
 **Validação final — utilizador, 2026-12-04:** `cargo run --release` executado com sucesso no FreeBSD. O utilizador confirmou que os componentes, controlos, temas e restantes funcionalidades estão correctos. A scrollbar apresenta a cor de destaque; a linha anteriormente confundida com cursor é comportamento normal da barra de deslocamento.
+
+- [x] Validar a cópia independente actualizada de `libs.rs`, incluindo `VisualConfig::scrollbar_style()`, através de compilação Release e execução visual no FreeBSD.
+- [x] Confirmar que a demonstração permanece independente dos módulos do jogo e do áudio.
