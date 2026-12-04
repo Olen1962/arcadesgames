@@ -70,31 +70,8 @@ impl eframe::App for ArcadeApp {
 
                 if jogo.sair_para_menu {
                     voltar_menu = true;
-                } else if jogo.terminou {
-                    egui::Window::new("GAME OVER")
-                        .collapsible(false)
-                        .resizable(false)
-                        .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-                        .show(ctx, |ui| {
-                            ui.vertical_centered(|ui| {
-                                ui.label(
-                                    egui::RichText::new("FIM DE JOGO")
-                                        .size(30.0)
-                                        .strong()
-                                        .color(egui::Color32::from_rgb(0xFF, 0x55, 0x55)),
-                                );
-                                ui.add_space(16.0);
-                                if ui.button("Jogar novamente").clicked() {
-                                    jogar_novamente = true;
-                                }
-                                if ui.button("Voltar ao menu").clicked() {
-                                    voltar_menu = true;
-                                }
-                                if ui.button("Sair").clicked() {
-                                    fechar_jogo = true;
-                                }
-                            });
-                        });
+                } else if jogo.terminou && input.key_pressed(egui::Key::J) {
+                    jogar_novamente = true;
                 }
             }
         }
