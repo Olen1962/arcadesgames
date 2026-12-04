@@ -108,8 +108,13 @@ impl PowerUp {
         if !self.ativo {
             return false;
         }
-        let centro_paddle = paddle.rect.center();
-        (self.pos - centro_paddle).length() < self.raio + RAQUETE_ALTURA * 0.5
+
+        // Colisão círculo/rectângulo: toda a largura da raquete pode apanhar a cápsula.
+        let ponto_proximo = egui::Pos2::new(
+            self.pos.x.clamp(paddle.rect.left(), paddle.rect.right()),
+            self.pos.y.clamp(paddle.rect.top(), paddle.rect.bottom()),
+        );
+        (self.pos - ponto_proximo).length_sq() <= self.raio * self.raio
     }
 }
 
