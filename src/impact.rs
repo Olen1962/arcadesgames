@@ -152,6 +152,7 @@ impl ImpactGame {
             TipoPowerUp::BolaDestruidora,
             TipoPowerUp::Canhao,
             TipoPowerUp::RaquetePequena,
+            TipoPowerUp::Ima,
         ];
         let indice = ((self.random_float() * TIPOS.len() as f32) as usize)
             .min(TIPOS.len() - 1);
@@ -219,6 +220,10 @@ impl ImpactGame {
                 self.ativar_poder(TipoPowerUp::RaquetePequena);
                 self.mostrar_mensagem("RAQUETE PEQUENA (R)", 2.0);
             }
+            TipoPowerUp::Ima => {
+                self.ativar_poder(TipoPowerUp::Ima);
+                self.mostrar_mensagem("ÍMAN ATIVADO: ↑ / ↓ direccionam a bola; ESPAÇO lança", 3.0);
+            }
         }
     }
 
@@ -270,6 +275,7 @@ impl ImpactGame {
 
         let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
         let bola_destruidora_ativa = self.tem_poder(TipoPowerUp::BolaDestruidora);
+        let ima_ativo = self.tem_poder(TipoPowerUp::Ima);
 
         // ---------- PADDLE ----------
         self.paddle.atualizar(ctx, dt);
@@ -412,12 +418,19 @@ impl ImpactGame {
                     && pos_x - raio <= paddle_right
                 {
                     // Ricochete imediato na paddle (ângulo varia consoante zona de impacto)
-                    let relativo = (pos_x - self.paddle.center_x()) / (self.paddle.largura_atual() * 0.5);
-                    let relativo = relativo.clamp(-1.0, 1.0);
-                    let angulo = relativo * MAX_BOUNCE_ANGLE;
-                    let velocidade = self.bolas[bi].vel.length();
-                    self.bolas[bi].vel = egui::Vec2::new(angulo.sin(), -angulo.cos()) * velocidade;
-                    self.bolas[bi].pos.y = paddle_top - raio - 1.0;
+                    if ima_ativo {
+                        self.bolas[bi].presa_raquete = true;
+                        self.bolas[bi].ativa = false;
+                        self.bolas[bi].vel = egui::Vec2::ZERO;
+                        self.bolas[bi].pos.y = paddle_top - raio - 1.0;
+                    } else {
+                        let relativo = (pos_x - self.paddle.center_x()) / (self.paddle.largura_atual() * 0.5);
+                        let relativo = relativo.clamp(-1.0, 1.0);
+                        let angulo = relativo * MAX_BOUNCE_ANGLE;
+                        let velocidade = self.bolas[bi].vel.length();
+                        self.bolas[bi].vel = egui::Vec2::new(angulo.sin(), -angulo.cos()) * velocidade;
+                        self.bolas[bi].pos.y = paddle_top - raio - 1.0;
+                    }
                     self.audio.bip_colisao_paddle();
                 }
 
@@ -511,14 +524,39 @@ impl ImpactGame {
         // Processar bolas presas na raquete (fora do loop acima para evitar borrow)
         for bi in 0..self.bolas.len() {
             if self.bolas[bi].presa_raquete {
-                self.bolas[bi].pos = egui::Pos2::new(
-                    self.paddle.center_x(),
-                    self.paddle.top() - self.bolas[bi].raio - 1.0,
+                let direccionar = ctx.input(|i| {
+                    let mut direcao = 0.0;
+                    if i.key_down(egui::Key::ArrowUp) {
+                        direcao -= 1.0;
+                    }
+                    if i.key_down(egui::Key::ArrowDown) {
+                        direcao += 1.0;
+                    }
+                    direcao
+                });
+                if ima_ativo && direccionar != 0.0 {
+                    self.bolas[bi].pos.x += direccionar * self.bolas[bi].velocidade * dt;
+                } else if !ima_ativo {
+                    self.bolas[bi].pos.x = self.paddle.center_x();
+                }
+                let limite = self.paddle.largura_atual() * 0.5 - self.bolas[bi].raio;
+                self.bolas[bi].pos.x = self.bolas[bi].pos.x.clamp(
+                    self.paddle.center_x() - limite,
+                    self.paddle.center_x() + limite,
                 );
+                self.bolas[bi].pos.y =
+                    self.paddle.top() - self.bolas[bi].raio - 1.0;
+
                 if espaco_pressionado {
+                    let relativo = (self.bolas[bi].pos.x - self.paddle.center_x())
+                        / (self.paddle.largura_atual() * 0.5);
+                    let angulo = relativo.clamp(-1.0, 1.0) * MAX_BOUNCE_ANGLE;
                     self.bolas[bi].ativa = true;
                     self.bolas[bi].presa_raquete = false;
-                    self.bolas[bi].vel = egui::Vec2::new(0.0, -self.bolas[bi].velocidade);
+                    self.bolas[bi].vel = egui::Vec2::new(
+                        angulo.sin(),
+                        -angulo.cos(),
+                    ) * self.bolas[bi].velocidade;
                     self.audio.bip_lancar_bola();
                 }
             }
@@ -813,6 +851,7 @@ impl ImpactGame {
                 TipoPowerUp::BolaDestruidora => 'D',
                 TipoPowerUp::Canhao => 'C',
                 TipoPowerUp::RaquetePequena => 'R',
+                TipoPowerUp::Ima => 'I',
             };
             let cor = match poder.tipo {
                 TipoPowerUp::Multibola => egui::Color32::from_rgb(0xFF, 0xE4, 0x5C),
@@ -822,6 +861,7 @@ impl ImpactGame {
                 TipoPowerUp::BolaDestruidora => egui::Color32::from_rgb(0xE0, 0x1B, 0x24),
                 TipoPowerUp::Canhao => egui::Color32::from_rgb(0xFF, 0xD7, 0x00),
                 TipoPowerUp::RaquetePequena => egui::Color32::from_rgb(0xD5, 0x61, 0x99),
+                TipoPowerUp::Ima => egui::Color32::from_rgb(0x00, 0xD9, 0xFF),
             };
 
             let w_ind = 24.0;
@@ -894,7 +934,9 @@ impl ImpactGame {
 
         // Instruções
         if self.bolas.iter().any(|b| b.presa_raquete) && !self.terminou {
-            let instrucao = if canhao_ativo {
+            let instrucao = if self.tem_poder(TipoPowerUp::Ima) {
+                "↑ / ↓: direccionar bola • ESPAÇO: lançar"
+            } else if canhao_ativo {
                 "ESPAÇO: lançar bola / disparar canhão"
             } else {
                 "ESPAÇO: lançar bola"
