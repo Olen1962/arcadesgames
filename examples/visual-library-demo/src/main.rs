@@ -37,8 +37,22 @@ impl eframe::App for DemoApp {
                 },
             );
 
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.add_space(24.0);
+            let content_style = ui.style().clone();
+            let mut scrollbar_style = (*content_style).clone();
+            scrollbar_style.spacing.scroll.foreground_color = true;
+            scrollbar_style.spacing.scroll.bar_width = 6.0;
+            scrollbar_style.visuals.widgets.inactive.fg_stroke.color =
+                self.config.palette.accent_color;
+            scrollbar_style.visuals.widgets.hovered.fg_stroke.color =
+                self.config.palette.accent_color;
+            scrollbar_style.visuals.widgets.active.fg_stroke.color =
+                self.config.palette.accent_color;
+
+            ui.scope(|ui| {
+                ui.set_style(std::sync::Arc::new(scrollbar_style));
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.set_style(content_style.clone());
+                    ui.add_space(24.0);
                 widgets::adw_clamp(ui, 680.0, |ui| {
                     ui.heading("Biblioteca visual comum");
                     ui.add_space(6.0);
@@ -131,6 +145,7 @@ impl eframe::App for DemoApp {
                             .color(ui.visuals().weak_text_color()),
                     );
                 });
+            });
             });
         });
     }
