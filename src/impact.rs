@@ -596,7 +596,7 @@ impl ImpactGame {
                 if self.vidas <= 0 {
                     self.terminou = true;
                     self.audio.bip_fim_jogo();
-            }
+                }
             }
         }
 
