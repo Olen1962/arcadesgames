@@ -10,7 +10,7 @@
 //! 2. No `main.rs`:
 //! ```rust,ignore
 //! mod libs;
-//! use libs::{gtk4, AdwAccent, VisualConfig};
+//! use libs::{widgets, AdwAccent, VisualConfig};
 //!
 //! fn main() -> eframe::Result<()> {
 //!     let cfg = VisualConfig::adwaita_light()
@@ -29,8 +29,9 @@
 //! }
 //! ```
 //!
-//! Os nomes históricos `gtk4` e `VisualConfig` são mantidos nesta fase para preservar
-//! a compatibilidade com as aplicações existentes; não representam uma dependência de GTK.
+//! Os nomes públicos actuais são `widgets`, `VisualConfig` e `VisualPalette`.
+//! Os nomes históricos `gtk4`, `Gtk4Config` e `Gtk4Palette` permanecem disponíveis
+//! como aliases de compatibilidade; nenhum deles representa uma dependência de GTK.
 //!
 //! ## Dependências e integração com o sistema
 //!
