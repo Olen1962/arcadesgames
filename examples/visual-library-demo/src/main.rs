@@ -38,15 +38,7 @@ impl eframe::App for DemoApp {
             );
 
             let content_style = ui.style().clone();
-            let mut scrollbar_style = (*content_style).clone();
-            scrollbar_style.spacing.scroll.foreground_color = true;
-            scrollbar_style.spacing.scroll.bar_width = 6.0;
-            scrollbar_style.visuals.widgets.inactive.fg_stroke.color =
-                self.config.palette.accent_color;
-            scrollbar_style.visuals.widgets.hovered.fg_stroke.color =
-                self.config.palette.accent_color;
-            scrollbar_style.visuals.widgets.active.fg_stroke.color =
-                self.config.palette.accent_color;
+            let scrollbar_style = self.config.scrollbar_style(&content_style);
 
             ui.scope(|ui| {
                 ui.set_style(std::sync::Arc::new(scrollbar_style));
