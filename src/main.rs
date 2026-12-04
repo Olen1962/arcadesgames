@@ -59,25 +59,6 @@ impl eframe::App for ArcadeApp {
                 desenhar_menu(ctx, &mut self.tela, &mut self.sair, &mut self.powerups_ativos);
             }
             Tela::Jogo(jogo) => {
-                egui::TopBottomPanel::bottom("game_controls")
-                    .exact_height(30.0)
-                    .frame(egui::Frame::NONE.fill(egui::Color32::BLACK))
-                    .show(ctx, |ui| {
-                        ui.with_layout(
-                            egui::Layout::top_down(egui::Align::Center),
-                            |ui| {
-                                ui.label(
-                                    egui::RichText::new(
-                                        "←/→ / A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
-                                    )
-                                    .size(13.0)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(0x00, 0xFF, 0xFF)),
-                                );
-                            },
-                        );
-                    });
-
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
                     .show(ctx, |ui| {
@@ -203,11 +184,6 @@ fn desenhar_menu(
 
             ui.add_space(16.0);
 
-            widgets::adw_banner(
-                ui,
-                "←/→ / A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
-                None,
-            );
         });
     });
 }
