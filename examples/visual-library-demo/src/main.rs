@@ -14,7 +14,7 @@ impl DemoApp {
     fn new(config: VisualConfig) -> Self {
         Self {
             config,
-            notifications: true,
+            notifications: 0,
             notifications_enabled: true,
             selected_accent: 0,
         }
