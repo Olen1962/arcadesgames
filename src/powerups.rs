@@ -37,7 +37,7 @@ impl PowerUp {
             vel: egui::Vec2::new(vel_x, POWERUP_VELOCIDADE_QUEDA),
             tipo,
             ativo: true,
-            raio: POWERUP_RAIO,
+            raio: POWERUP_RAIO * 2.0,
             letra,
             cor,
         }
