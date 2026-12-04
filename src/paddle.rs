@@ -82,68 +82,107 @@ impl Paddle {
             cores.raquete_borda
         };
 
-        let x = r.left();
+        // A fuselagem mantém a proporção; são as asas que abrem ou recolhem.
+        let centro = r.center().x;
         let y = r.top();
-        let w = r.width();
         let h = r.height();
+        let meia_envergadura = r.width() * 0.5;
+        let meia_fuselagem = (self.largura_base * 0.22).min(meia_envergadura * 0.34);
+        let ombro_y = y + h * 0.38;
+        let bordo_traseiro_y = y + h * 0.88;
 
-        // Sombra da nave.
         let sombra = egui::Vec2::new(2.0, 2.0);
-        let pontos_nave = vec![
-            egui::Pos2::new(x + w * 0.50, y),
-            egui::Pos2::new(x + w * 0.68, y + h * 0.38),
-            egui::Pos2::new(x + w, y + h * 0.78),
-            egui::Pos2::new(x + w * 0.82, y + h),
-            egui::Pos2::new(x + w * 0.18, y + h),
-            egui::Pos2::new(x, y + h * 0.78),
-            egui::Pos2::new(x + w * 0.32, y + h * 0.38),
+        let asa_cor = if self.esta_atordoado() {
+            egui::Color32::from_rgb(0x8F, 0x18, 0x28)
+        } else {
+            cores.raquete_sombra
+        };
+
+        for lado in [-1.0_f32, 1.0] {
+            let raiz = egui::Pos2::new(centro + lado * meia_fuselagem, ombro_y);
+            let ponta = egui::Pos2::new(
+                centro + lado * meia_envergadura,
+                y + h * 0.62,
+            );
+            let bordo_externo = egui::Pos2::new(
+                centro + lado * meia_envergadura * 0.88,
+                bordo_traseiro_y,
+            );
+            let raiz_traseira =
+                egui::Pos2::new(centro + lado * meia_fuselagem * 0.82, y + h * 0.82);
+
+            let asa = vec![raiz, ponta, bordo_externo, raiz_traseira];
+            let sombra_asa: Vec<egui::Pos2> =
+                asa.iter().map(|p| *p + sombra).collect();
+
+            painter.add(egui::Shape::convex_polygon(
+                sombra_asa,
+                asa_cor,
+                egui::Stroke::NONE,
+            ));
+            painter.add(egui::Shape::convex_polygon(
+                asa,
+                corpo,
+                egui::Stroke::new(1.4, borda),
+            ));
+
+            // Articulação luminosa e motor na extremidade de cada asa.
+            painter.circle_filled(
+                ponta,
+                (h * 0.10).max(1.5),
+                egui::Color32::from_rgb(0xFF, 0xE4, 0x45),
+            );
+            painter.line_segment(
+                [
+                    egui::Pos2::new(ponta.x, ponta.y + h * 0.08),
+                    egui::Pos2::new(ponta.x, ponta.y + h * 0.28),
+                ],
+                egui::Stroke::new(2.0, egui::Color32::from_rgb(0x00, 0xFF, 0x66)),
+            );
+        }
+
+        // Fuselagem central: mantém-se igual em qualquer configuração das asas.
+        let nariz = egui::Pos2::new(centro, y);
+        let traseira_esq = egui::Pos2::new(centro - meia_fuselagem, y + h * 0.88);
+        let traseira_dir = egui::Pos2::new(centro + meia_fuselagem, y + h * 0.88);
+        let fuselagem = vec![
+            nariz,
+            egui::Pos2::new(centro + meia_fuselagem * 0.72, y + h * 0.48),
+            traseira_dir,
+            traseira_esq,
+            egui::Pos2::new(centro - meia_fuselagem * 0.72, y + h * 0.48),
         ];
-        let sombra_pontos: Vec<egui::Pos2> =
-            pontos_nave.iter().map(|p| *p + sombra).collect();
+        let sombra_fuselagem: Vec<egui::Pos2> =
+            fuselagem.iter().map(|p| *p + sombra).collect();
+
         painter.add(egui::Shape::convex_polygon(
-            sombra_pontos,
+            sombra_fuselagem,
             cores.raquete_sombra,
             egui::Stroke::NONE,
         ));
-
-        // Casco principal da nave.
         painter.add(egui::Shape::convex_polygon(
-            pontos_nave,
+            fuselagem,
             corpo,
-            egui::Stroke::new(1.5, borda),
+            egui::Stroke::new(1.6, borda),
         ));
 
-        // Cabina central.
+        // Cabina fixa no eixo da nave.
         let cabina = egui::Rect::from_center_size(
-            egui::Pos2::new(x + w * 0.50, y + h * 0.48),
-            egui::Vec2::new(w * 0.16, h * 0.42),
+            egui::Pos2::new(centro, y + h * 0.48),
+            egui::Vec2::new(meia_fuselagem * 0.72, h * 0.38),
         );
-        painter.rect_filled(cabina, h * 0.20, egui::Color32::from_rgb(0x00, 0xD9, 0xFF));
+        painter.rect_filled(
+            cabina,
+            h * 0.16,
+            egui::Color32::from_rgb(0x00, 0xD9, 0xFF),
+        );
         painter.rect_stroke(
             cabina,
-            h * 0.20,
+            h * 0.16,
             egui::Stroke::new(1.0, egui::Color32::WHITE),
             egui::StrokeKind::Inside,
         );
 
-        // Motores laterais e luzes de propulsão.
-        for lado in [-1.0_f32, 1.0_f32] {
-            let motor_x = x + w * (0.50 + lado * 0.34);
-            painter.line_segment(
-                [
-                    egui::Pos2::new(motor_x, y + h * 0.72),
-                    egui::Pos2::new(motor_x, y + h * 1.12),
-                ],
-                egui::Stroke::new(2.0, egui::Color32::from_rgb(0x00, 0xFF, 0x66)),
-            );
-            painter.circle_filled(
-                egui::Pos2::new(motor_x, y + h * 0.72),
-                h * 0.10,
-                egui::Color32::from_rgb(0xFF, 0xE4, 0x45),
-            );
-        }
-
-        // Alerta visual enquanto a nave está atordoada.
         if self.esta_atordoado() && (ctx_time() * 10.0).sin() > 0.0 {
             painter.line_segment(
                 [r.left_bottom(), r.right_bottom()],
@@ -177,9 +216,15 @@ impl Paddle {
     }
 
     pub fn set_largura(&mut self, nova: f32) {
+        let centro = self.rect.center().x;
+        let largura = nova.clamp(self.largura_base * 0.6, self.largura_base * 1.5);
+        let x = (centro - largura * 0.5).clamp(
+            MARGEM_ESQUERDA,
+            LARGURA_JOGO - largura - MARGEM_ESQUERDA,
+        );
         self.rect = egui::Rect::from_min_size(
-            self.rect.min,
-            egui::Vec2::new(nova, RAQUETE_ALTURA),
+            egui::Pos2::new(x, self.rect.top()),
+            egui::Vec2::new(largura, RAQUETE_ALTURA),
         );
     }
 }
