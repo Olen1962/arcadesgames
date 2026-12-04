@@ -177,6 +177,14 @@ fn desenhar_menu(
                         .size(12.0)
                         .color(egui::Color32::from_rgb(0x9A, 0x99, 0x9E)),
                 );
+                ui.horizontal(|ui| {
+                    if widgets::gtk_button_flat(ui, "Seleccionar todos").clicked() {
+                        powerups_ativos.fill(true);
+                    }
+                    if widgets::gtk_button_flat(ui, "Nenhum").clicked() {
+                        powerups_ativos.fill(false);
+                    }
+                });
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut powerups_ativos[0], "Multibola (M)");
                     ui.checkbox(&mut powerups_ativos[1], "Raquete larga (A)");
