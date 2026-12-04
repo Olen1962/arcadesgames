@@ -76,7 +76,8 @@
 
 - [x] Definir API pública neutra (`VisualConfig`, `VisualPalette` e `widgets`).
 - [x] Preservar aliases para compatibilidade com a API histórica.
-- [ ] Validar a reutilização através de um projecto independente mínimo.
+- [x] Criar um projecto de demonstração independente em `examples/visual-library-demo/`, com cópia própria de `libs.rs`.
+- [ ] Validar por compilação e execução a reutilização através do projecto independente mínimo.
 - [ ] Manter uma versão de referência actualizada.
 - [ ] Registar as alterações relevantes.
 - [ ] Avaliar se novos elementos visuais são de utilidade geral.
@@ -140,7 +141,23 @@ A biblioteca será considerada numa versão utilizável quando:
 - [x] Aliases históricos mantidos para compatibilidade.
 - [x] Aplicação actualizada para consumir a API neutra.
 - [x] Utilizador confirmou arranque, menu, jogo, regresso ao menu e saída.
-- [ ] Criar e validar um projecto mínimo independente que copie apenas `libs.rs`.
+- [x] Criar projecto mínimo independente que incorpora uma cópia de `libs.rs` e declara apenas `eframe` / `egui`.
+- [ ] Compilar e executar o projecto independente no sistema de teste.
 - [ ] Validar compilação de produção e portabilidade noutros sistemas.
 
 **Nota:** a biblioteca continua a utilizar `egui` / `eframe` como backend gráfico. A sua reutilização exige declarar estas dependências no `Cargo.toml` do projecto que a incorporar.
+
+
+### 12. Demonstração independente — 2026-12-04
+
+**Localização:** `examples/visual-library-demo/`
+
+- [x] Criar manifesto Cargo próprio, sem dependências de áudio ou do jogo.
+- [x] Incorporar uma cópia integral de `src/libs.rs`.
+- [x] Criar aplicação de demonstração sem importar módulos do Arcade-Games.
+- [x] Demonstrar componentes e configuração visual reutilizáveis.
+- [x] Documentar execução e incorporação noutros projectos.
+- [ ] Confirmar `cargo check` / `cargo run` no FreeBSD.
+- [ ] Confirmar compilação optimizada com `cargo build --release`.
+
+**Nota:** a criação dos ficheiros no repositório não constitui, por si só, validação de compilação. Os pontos de teste permanecem pendentes até confirmação no sistema de destino.
