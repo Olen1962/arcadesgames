@@ -607,7 +607,6 @@ impl ImpactGame {
             self.pontuacao += 50;
             if self.powerup_habilitado(tipo) {
                 self.aplicar_power_up(tipo);
-            } else {
             }
             self.audio.bip_powerup();
         }
