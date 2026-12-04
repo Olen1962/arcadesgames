@@ -60,8 +60,36 @@ impl eframe::App for ArcadeApp {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE)
                     .show(ctx, |ui| {
-                        jogo.update(ctx, _frame);
-                        jogo.desenhar(ui, &self.cores);
+                        let altura_ajuda = 30.0;
+                        let tamanho_jogo = egui::vec2(
+                            ui.available_width(),
+                            (ui.available_height() - altura_ajuda).max(0.0),
+                        );
+
+                        ui.allocate_ui(tamanho_jogo, |ui_jogo| {
+                            jogo.update(ctx, _frame);
+                            jogo.desenhar(ui_jogo, &self.cores);
+                        });
+
+                        ui.add_space(2.0);
+                        ui.horizontal(|ui| {
+                            ui.add_space(
+                                ((ui.available_width()
+                                    - ui.fonts(|f| f.glyph_width(
+                                        &egui::FontId::proportional(13.0),
+                                        "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
+                                    )))
+                                    * 0.5)
+                                    .max(0.0),
+                            );
+                            ui.label(
+                                egui::RichText::new(
+                                    "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
+                                )
+                                .size(13.0)
+                                .color(egui::Color32::from_rgb(0x9A, 0x99, 0x9E)),
+                            );
+                        });
                     });
 
                 if jogo.sair_para_menu {
