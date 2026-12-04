@@ -326,7 +326,7 @@ impl ImpactGame {
                     TipoTijolo::Especial => 50,
                     TipoTijolo::Obstaculo => 0,
                 };
-                if self.random_float() < 0.15 {
+                if self.random_float() < 0.25 {
                     let pos = self.tijolos.bricks[t_idx].center();
                     let tipo_pu = self.tipo_powerup_aleatorio();
                     self.power_ups
@@ -527,7 +527,7 @@ impl ImpactGame {
                         TipoTijolo::Obstaculo => 0,
                     };
                     self.audio.bip_colisao_tijolo();
-                    if self.random_float() < 0.15 {
+                    if self.random_float() < 0.25 {
                         let pos = self.tijolos.bricks[idx].center();
                         let tipo_pu = self.tipo_powerup_aleatorio();
                         powerups_soltar.push((pos, tipo_pu));
@@ -606,14 +606,12 @@ impl ImpactGame {
         self.power_ups.atualizar_todos(dt);
 
         if let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
+            self.pontuacao += 50;
             if self.powerup_habilitado(tipo) {
                 self.aplicar_power_up(tipo);
-                self.audio.bip_powerup();
-            } else {
-                self.pontuacao += 50;
-                self.mostrar_mensagem("+50 PONTOS", 1.2);
-                self.audio.bip_powerup();
             }
+            self.mostrar_mensagem("+50 PONTOS", 1.2);
+            self.audio.bip_powerup();
         }
 
         // ---------- NÍVEL COMPLETO ----------
