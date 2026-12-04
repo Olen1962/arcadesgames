@@ -144,7 +144,7 @@ impl ImpactGame {
     }
 
     fn tipo_powerup_aleatorio(&mut self) -> TipoPowerUp {
-        const TIPOS: [TipoPowerUp; 7] = [
+        const TIPOS: [TipoPowerUp; 8] = [
             TipoPowerUp::Multibola,
             TipoPowerUp::RaqueteLarga,
             TipoPowerUp::VelocidadeLenta,
