@@ -83,6 +83,7 @@ pub struct ImpactGame {
     poderes_ativos: Vec<PoderAtivo>,
     powerups_habilitados: Vec<TipoPowerUp>,
     pub terminou: bool,
+    pub aguarda_continuar: bool,
     pub pausado: bool,
     pub sair_para_menu: bool,
     pub seed: u32,
@@ -108,6 +109,7 @@ impl ImpactGame {
             poderes_ativos: Vec::new(),
             powerups_habilitados,
             terminou: false,
+            aguarda_continuar: false,
             pausado: false,
             sair_para_menu: false,
             seed: 12345,
@@ -243,6 +245,13 @@ impl ImpactGame {
         }
 
         if self.terminou {
+            return;
+        }
+
+        if self.aguarda_continuar {
+            if input.key_pressed(egui::Key::Space) || input.key_pressed(egui::Key::Enter) {
+                self.aguarda_continuar = false;
+            }
             return;
         }
 
@@ -626,6 +635,7 @@ impl ImpactGame {
             self.projeteis.clear();
             self.tempo_ultimo_disparo = 0.0;
             self.audio.bip_nivel_completo();
+            self.aguarda_continuar = true;
         }
 
         self.power_ups.limpar_fora_ecra();
@@ -882,6 +892,28 @@ impl ImpactGame {
                 instrucao,
                 egui::FontId::new(16.0, egui::FontFamily::Proportional),
                 egui::Color32::from_rgb(0x9A, 0x99, 0x9E),
+            );
+        }
+
+        if self.aguarda_continuar {
+            painter.rect_filled(
+                campo,
+                0.0,
+                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 205),
+            );
+            painter.text(
+                campo.center() - egui::Vec2::new(0.0, 45.0),
+                egui::Align2::CENTER_CENTER,
+                format!("NÍVEL {}", self.nivel),
+                egui::FontId::new(68.0, egui::FontFamily::Proportional),
+                egui::Color32::from_rgb(0xFF, 0xE4, 0x45),
+            );
+            painter.text(
+                campo.center() + egui::Vec2::new(0.0, 42.0),
+                egui::Align2::CENTER_CENTER,
+                "PRIMA ESPAÇO OU ENTER PARA CONTINUAR",
+                egui::FontId::new(19.0, egui::FontFamily::Proportional),
+                egui::Color32::WHITE,
             );
         }
     }
