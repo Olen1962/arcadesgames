@@ -82,8 +82,6 @@ pub struct ImpactGame {
     pub audio: ImpactAudio,
     poderes_ativos: Vec<PoderAtivo>,
     powerups_habilitados: Vec<TipoPowerUp>,
-    pub mensagem: String,
-    pub tempo_mensagem: f32,
     pub terminou: bool,
     pub pausado: bool,
     pub sair_para_menu: bool,
@@ -109,15 +107,12 @@ impl ImpactGame {
             audio: ImpactAudio::novo(),
             poderes_ativos: Vec::new(),
             powerups_habilitados,
-            mensagem: String::new(),
-            tempo_mensagem: 0.0,
             terminou: false,
             pausado: false,
             sair_para_menu: false,
             seed: 12345,
             tempo_ultimo_disparo: 0.0,
         };
-        jogo.mostrar_mensagem(&format!("Nível {}", jogo.nivel), 2.0);
         jogo
     }
 
@@ -128,10 +123,6 @@ impl ImpactGame {
         (self.seed as f32) / (u32::MAX as f32)
     }
 
-    fn mostrar_mensagem(&mut self, texto: &str, duracao: f32) {
-        self.mensagem = texto.to_string();
-        self.tempo_mensagem = duracao;
-    }
 
     fn tem_poder(&self, tipo: TipoPowerUp) -> bool {
         self.poderes_ativos.iter().any(|p| p.tipo == tipo)
@@ -180,14 +171,12 @@ impl ImpactGame {
                         self.bolas.push(nova);
                     }
                 }
-                self.mostrar_mensagem("MULTIBALL! (3 bolas)", 2.0);
             }
             TipoPowerUp::RaqueteLarga => {
                 self.poderes_ativos
                     .retain(|p| p.tipo != TipoPowerUp::RaquetePequena);
                 self.paddle.set_largura(self.paddle.largura_base * 1.5);
                 self.ativar_poder(TipoPowerUp::RaqueteLarga);
-                self.mostrar_mensagem("RAQUETE ALARGADA (A)", 2.0);
             }
             TipoPowerUp::VelocidadeLenta => {
                 if !self.tem_poder(TipoPowerUp::VelocidadeLenta) {
@@ -199,30 +188,24 @@ impl ImpactGame {
                     }
                     self.ativar_poder(TipoPowerUp::VelocidadeLenta);
                 }
-                self.mostrar_mensagem("VELOCIDADE LENTA (S)", 2.0);
             }
             TipoPowerUp::VidaExtra => {
                 self.vidas += 1;
-                self.mostrar_mensagem("VIDA EXTRA (V)", 1.5);
             }
             TipoPowerUp::BolaDestruidora => {
                 self.ativar_poder(TipoPowerUp::BolaDestruidora);
-                self.mostrar_mensagem("BOLA DESTRUIDORA (D)", 2.0);
             }
             TipoPowerUp::Canhao => {
                 self.ativar_poder(TipoPowerUp::Canhao);
-                self.mostrar_mensagem("CANHÃO ATIVADO (C) - ESPAÇO para disparar", 3.0);
             }
             TipoPowerUp::RaquetePequena => {
                 self.poderes_ativos
                     .retain(|p| p.tipo != TipoPowerUp::RaqueteLarga);
                 self.paddle.set_largura(self.paddle.largura_base * 0.6);
                 self.ativar_poder(TipoPowerUp::RaquetePequena);
-                self.mostrar_mensagem("RAQUETE PEQUENA (R)", 2.0);
             }
             TipoPowerUp::Ima => {
                 self.ativar_poder(TipoPowerUp::Ima);
-                self.mostrar_mensagem("ÍMAN ATIVADO: ↑ / ↓ direccionam a bola; ESPAÇO lança", 3.0);
             }
         }
     }
@@ -251,14 +234,8 @@ impl ImpactGame {
         if input.key_pressed(egui::Key::P) {
             self.pausado = !self.pausado;
             if self.pausado {
-                self.mostrar_mensagem("PAUSADO", 1.5);
             } else {
-                self.mostrar_mensagem("", 0.0);
             }
-        }
-
-        if self.tempo_mensagem > 0.0 {
-            self.tempo_mensagem = (self.tempo_mensagem - dt).max(0.0);
         }
 
          if self.tempo_ultimo_disparo > 0.0 {
@@ -593,7 +570,6 @@ impl ImpactGame {
             if self.vidas <= 0 {
                 self.vidas = 0;
                 self.terminou = true;
-                self.mostrar_mensagem("Fim de jogo", 2.0);
                 self.audio.bip_fim_jogo();
             } else {
                 self.bolas.push(Ball::novo());
@@ -617,16 +593,13 @@ impl ImpactGame {
             if tipo == TipoInimigo::Bomba {
                 self.paddle.atordoar(BOMBA_TEMPO_ATORDOAMENTO);
                 self.audio.bip_vida_perdida();
-                self.mostrar_mensagem("RAQUETE ATORDOADA!", 2.0);
             } else {
                 self.vidas = self.vidas.saturating_sub(1);
                 self.audio.bip_vida_perdida();
                 if self.vidas <= 0 {
                     self.terminou = true;
-                    self.mostrar_mensagem("Fim de jogo", 2.0);
                     self.audio.bip_fim_jogo();
                 } else {
-                    self.mostrar_mensagem("Inimigo atingiu a raquete!", 1.5);
                 }
             }
         }
@@ -637,10 +610,8 @@ impl ImpactGame {
         if let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
             self.pontuacao += 50;
             if self.powerup_habilitado(tipo) {
-                // A mensagem do poder identifica o efeito recolhido.
                 self.aplicar_power_up(tipo);
             } else {
-                self.mostrar_mensagem("+50 PONTOS", 1.2);
             }
             self.audio.bip_powerup();
         }
@@ -656,7 +627,6 @@ impl ImpactGame {
             self.paddle.set_largura(RAQUETE_LARGURA_BASE);
             self.projeteis.clear();
             self.tempo_ultimo_disparo = 0.0;
-            self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
             self.audio.bip_nivel_completo();
         }
 
