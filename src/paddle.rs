@@ -71,40 +71,84 @@ impl Paddle {
             self.rect.size(),
         );
 
-        // Sombra projetada (efeito 3D)
-        let sombra = r.translate(egui::Vec2::new(2.0, 2.0));
-        painter.rect_filled(sombra, 3.0, cores.raquete_sombra);
-
-        // Corpo da raquete — cor vermelha se atordoado
         let corpo = if self.esta_atordoado() {
-            cores.inimigo_bomba // vermelho/alarme
+            cores.inimigo_bomba
         } else {
             cores.raquete_corpo
         };
-        painter.rect_filled(r, 3.0, corpo);
-
-        // Borda superior/esquerda (brilho)
         let borda = if self.esta_atordoado() {
             egui::Color32::RED
         } else {
             cores.raquete_borda
         };
+
+        let x = r.left();
+        let y = r.top();
+        let w = r.width();
+        let h = r.height();
+
+        // Sombra da nave.
+        let sombra = egui::Vec2::new(2.0, 2.0);
+        let pontos_nave = vec![
+            egui::Pos2::new(x + w * 0.50, y),
+            egui::Pos2::new(x + w * 0.68, y + h * 0.38),
+            egui::Pos2::new(x + w, y + h * 0.78),
+            egui::Pos2::new(x + w * 0.82, y + h),
+            egui::Pos2::new(x + w * 0.18, y + h),
+            egui::Pos2::new(x, y + h * 0.78),
+            egui::Pos2::new(x + w * 0.32, y + h * 0.38),
+        ];
+        let sombra_pontos: Vec<egui::Pos2> =
+            pontos_nave.iter().map(|p| *p + sombra).collect();
+        painter.add(egui::Shape::convex_polygon(
+            sombra_pontos,
+            cores.raquete_sombra,
+            egui::Stroke::NONE,
+        ));
+
+        // Casco principal da nave.
+        painter.add(egui::Shape::convex_polygon(
+            pontos_nave,
+            corpo,
+            egui::Stroke::new(1.5, borda),
+        ));
+
+        // Cabina central.
+        let cabina = egui::Rect::from_center_size(
+            egui::Pos2::new(x + w * 0.50, y + h * 0.48),
+            egui::Vec2::new(w * 0.16, h * 0.42),
+        );
+        painter.rect_filled(cabina, h * 0.20, egui::Color32::from_rgb(0x00, 0xD9, 0xFF));
         painter.rect_stroke(
-            r,
-            3.0,
-            egui::Stroke::new(1.0_f32, borda),
+            cabina,
+            h * 0.20,
+            egui::Stroke::new(1.0, egui::Color32::WHITE),
             egui::StrokeKind::Inside,
         );
 
-        // Linha piscante de atordoamento
-        if self.esta_atordoado() {
-            let pulsar = (ctx_time() * 10.0).sin() > 0.0;
-            if pulsar {
-                painter.line_segment(
-                    [r.left_top(), r.right_top()],
-                    egui::Stroke::new(2.0_f32, egui::Color32::YELLOW),
-                );
-            }
+        // Motores laterais e luzes de propulsão.
+        for lado in [-1.0_f32, 1.0_f32] {
+            let motor_x = x + w * (0.50 + lado * 0.34);
+            painter.line_segment(
+                [
+                    egui::Pos2::new(motor_x, y + h * 0.72),
+                    egui::Pos2::new(motor_x, y + h * 1.12),
+                ],
+                egui::Stroke::new(2.0, egui::Color32::from_rgb(0x00, 0xFF, 0x66)),
+            );
+            painter.circle_filled(
+                egui::Pos2::new(motor_x, y + h * 0.72),
+                h * 0.10,
+                egui::Color32::from_rgb(0xFF, 0xE4, 0x45),
+            );
+        }
+
+        // Alerta visual enquanto a nave está atordoada.
+        if self.esta_atordoado() && (ctx_time() * 10.0).sin() > 0.0 {
+            painter.line_segment(
+                [r.left_bottom(), r.right_bottom()],
+                egui::Stroke::new(2.0, egui::Color32::YELLOW),
+            );
         }
     }
 
