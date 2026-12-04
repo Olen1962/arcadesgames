@@ -274,13 +274,22 @@ impl ImpactGame {
         // ---------- PADDLE ----------
         self.paddle.atualizar(ctx, dt);
 
-        // ---------- DISPARO DO CANHÃO ----------
-        if canhao_ativo
-            && self.tempo_ultimo_disparo <= 0.0
-            && ctx.input(|i| i.key_pressed(egui::Key::Space))
-        {
-            let pos_disparo = egui::Pos2::new(self.paddle.center_x(), self.paddle.top() - 5.0);
-            self.projeteis.push(Projetil::novo(pos_disparo));
+        // ---------- DISPARO DUPLO DO CANHÃO ----------
+        let espaco_pressionado = ctx.input(|i| i.key_pressed(egui::Key::Space));
+
+        if canhao_ativo && self.tempo_ultimo_disparo <= 0.0 && espaco_pressionado {
+            let afastamento = self.paddle.largura_atual() * 0.32;
+            let y = self.paddle.top() + 2.0;
+
+            self.projeteis.push(Projetil::novo(egui::Pos2::new(
+                self.paddle.center_x() - afastamento,
+                y,
+            )));
+            self.projeteis.push(Projetil::novo(egui::Pos2::new(
+                self.paddle.center_x() + afastamento,
+                y,
+            )));
+
             self.tempo_ultimo_disparo = CANHAO_TEMPO_RECARGA;
             self.audio.bip_colisao_paddle();
         }
@@ -506,7 +515,7 @@ impl ImpactGame {
                     self.paddle.center_x(),
                     self.paddle.top() - self.bolas[bi].raio - 1.0,
                 );
-                if !canhao_ativo && ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+                if espaco_pressionado {
                     self.bolas[bi].ativa = true;
                     self.bolas[bi].presa_raquete = false;
                     self.bolas[bi].vel = egui::Vec2::new(0.0, -self.bolas[bi].velocidade);
@@ -622,7 +631,11 @@ impl ImpactGame {
             self.tijolos = Bricks::novo_nivel_1();
             self.inimigos = Inimigos::novo_nivel_1(self.nivel);
             self.bolas = vec![Ball::novo()];
-            // Os poderes mantêm-se até perder a última bola.
+            // Cada nível começa sem os poderes do nível anterior.
+            self.poderes_ativos.clear();
+            self.paddle.set_largura(RAQUETE_LARGURA_BASE);
+            self.projeteis.clear();
+            self.tempo_ultimo_disparo = 0.0;
             self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
             self.audio.bip_nivel_completo();
         }
