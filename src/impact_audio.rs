@@ -41,13 +41,20 @@ impl ImpactAudio {
         self.beeper.bip(150.0, 0.30, 0.20);
     }
 
-    /// Melodia descendente de derrota (Game Over).
+    /// Toque original de derrota, com ambiente de arcade 8-bit clássico.
+    /// Sequência descendente em onda quadrada, terminando num grave prolongado.
     pub fn bip_fim_jogo(&self) {
-        for (frequencia, duracao) in [
-            (392.0, 0.18), (330.0, 0.18), (262.0, 0.24),
-            (196.0, 0.30), (130.8, 0.55),
+        for (frequencia, duracao, volume) in [
+            (659.25, 0.12, 0.18),
+            (622.25, 0.12, 0.18),
+            (554.37, 0.16, 0.19),
+            (493.88, 0.18, 0.19),
+            (440.00, 0.22, 0.20),
+            (369.99, 0.24, 0.20),
+            (311.13, 0.32, 0.21),
+            (196.00, 0.72, 0.22),
         ] {
-            self.beeper.bip(frequencia, duracao, 0.22);
+            self.beeper.bip(frequencia, duracao, volume);
         }
     }
 
