@@ -53,7 +53,7 @@ impl Projetil {
 }
 
 // -----------------------------------------------------------------------------
-// Estado de power-up ativo (com temporizador)
+// Estado dos poderes persistentes activos
 // -----------------------------------------------------------------------------
 #[derive(Clone, Copy)]
 struct PoderAtivo {
