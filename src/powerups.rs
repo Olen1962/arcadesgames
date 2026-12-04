@@ -1,5 +1,5 @@
 //! # powerups.rs
-//! Cápsulas que caem dos tijolos destruídos com letras identificativas dentro.
+//! Cápsulas de poderes que caem dos tijolos destruídos.
 //! Letras: M=Multiball, A=Alargamento, D=Bola Destruidora, C=Canhão, V=Vida, S=Velocidade Lenta
 
 use crate::constants::*;
@@ -29,6 +29,7 @@ impl PowerUp {
             TipoPowerUp::BolaDestruidora => ('D', egui::Color32::from_rgb(0xE0, 0x1B, 0x24)),
             TipoPowerUp::Canhao => ('C', egui::Color32::from_rgb(0xFF, 0xD7, 0x00)),
             TipoPowerUp::RaquetePequena => ('R', egui::Color32::from_rgb(0xD5, 0x61, 0x99)),
+            TipoPowerUp::Ima => ('I', egui::Color32::from_rgb(0x00, 0xD9, 0xFF)),
         };
 
         Self {
@@ -75,20 +76,6 @@ impl PowerUp {
             self.raio,
             egui::Stroke::new(1.5_f32, egui::Color32::WHITE),
         );
-
-        // Letra identificativa no centro
-        let letra_str = self.letra.to_string();
-        let galley = painter.layout_no_wrap(
-            letra_str,
-            egui::FontId::new(14.0, egui::FontFamily::Proportional),
-            egui::Color32::BLACK,
-        );
-        let tamanho_letra = galley.size();
-        let pos_letra = egui::Pos2::new(
-            centro.x - tamanho_letra.x * 0.5,
-            centro.y - tamanho_letra.y * 0.5 + 1.0,
-        );
-        painter.galley(pos_letra, galley, egui::Color32::BLACK);
 
         // Brilho pulsante (anel externo)
         let tempo = std::time::SystemTime::now()
