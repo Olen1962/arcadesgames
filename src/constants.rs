@@ -128,6 +128,7 @@ pub enum TipoTijolo {
 pub enum TipoPowerUp {
     RaqueteLarga,   // A = Alargamento da raquete
     RaquetePequena, // R = Redução da raquete
+    Ima,            // I = Íman: prende a bola à nave
     VelocidadeLenta, // S = Velocidade lenta (slow motion bola)
     VidaExtra,      // V = Vida extra
     Multibola,      // M = Multiball (3 bolas)
