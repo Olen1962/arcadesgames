@@ -41,16 +41,24 @@ impl ImpactAudio {
         self.beeper.bip(150.0, 0.30, 0.20);
     }
 
-    /// Sequência sonora de fim de jogo.
+    /// Melodia descendente de derrota (Game Over).
     pub fn bip_fim_jogo(&self) {
-        self.beeper.bip(200.0, 0.15, 0.20);
-        self.beeper.bip(100.0, 0.40, 0.25);
+        for (frequencia, duracao) in [
+            (392.0, 0.18), (330.0, 0.18), (262.0, 0.24),
+            (196.0, 0.30), (130.8, 0.55),
+        ] {
+            self.beeper.bip(frequencia, duracao, 0.22);
+        }
     }
 
-    /// Sequência sonora de conclusão de nível.
+    /// Melodia ascendente de sucesso ao concluir um nível.
     pub fn bip_nivel_completo(&self) {
-        self.beeper.bip(523.25, 0.12, 0.15);
-        self.beeper.bip(659.25, 0.12, 0.15);
+        for (frequencia, duracao) in [
+            (523.25, 0.14), (659.25, 0.14), (783.99, 0.14),
+            (1046.5, 0.22), (783.99, 0.12), (1046.5, 0.38),
+        ] {
+            self.beeper.bip(frequencia, duracao, 0.20);
+        }
     }
 }
 
