@@ -123,7 +123,7 @@ impl Paddle {
             painter.add(egui::Shape::convex_polygon(
                 asa,
                 corpo,
-                egui::Stroke::new(1.4, borda),
+                egui::Stroke::new(1.4_f32, borda),
             ));
 
             // Articulação luminosa e motor na extremidade de cada asa.
@@ -137,7 +137,7 @@ impl Paddle {
                     egui::Pos2::new(ponta.x, ponta.y + h * 0.08),
                     egui::Pos2::new(ponta.x, ponta.y + h * 0.28),
                 ],
-                egui::Stroke::new(2.0, egui::Color32::from_rgb(0x00, 0xFF, 0x66)),
+                egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(0x00, 0xFF, 0x66)),
             );
         }
 
@@ -163,7 +163,7 @@ impl Paddle {
         painter.add(egui::Shape::convex_polygon(
             fuselagem,
             corpo,
-            egui::Stroke::new(1.6, borda),
+            egui::Stroke::new(1.6_f32, borda),
         ));
 
         // Cabina fixa no eixo da nave.
@@ -179,14 +179,14 @@ impl Paddle {
         painter.rect_stroke(
             cabina,
             h * 0.16,
-            egui::Stroke::new(1.0, egui::Color32::WHITE),
+            egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
             egui::StrokeKind::Inside,
         );
 
         if self.esta_atordoado() && (ctx_time() * 10.0).sin() > 0.0 {
             painter.line_segment(
                 [r.left_bottom(), r.right_bottom()],
-                egui::Stroke::new(2.0, egui::Color32::YELLOW),
+                egui::Stroke::new(2.0_f32, egui::Color32::YELLOW),
             );
         }
     }
