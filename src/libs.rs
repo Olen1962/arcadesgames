@@ -10,10 +10,10 @@
 //! 2. No `main.rs`:
 //! ```rust,ignore
 //! mod libs;
-//! use libs::{gtk4, AdwAccent, Gtk4Config};
+//! use libs::{gtk4, AdwAccent, VisualConfig};
 //!
 //! fn main() -> eframe::Result<()> {
-//!     let cfg = Gtk4Config::adwaita_light()
+//!     let cfg = VisualConfig::adwaita_light()
 //!         .with_accent(AdwAccent::Blue)
 //!         .with_system_dark_preference();
 //!
@@ -29,7 +29,7 @@
 //! }
 //! ```
 //!
-//! Os nomes históricos `gtk4` e `Gtk4Config` são mantidos nesta fase para preservar
+//! Os nomes históricos `gtk4` e `VisualConfig` são mantidos nesta fase para preservar
 //! a compatibilidade com as aplicações existentes; não representam uma dependência de GTK.
 //!
 //! ## Dependências e integração com o sistema
@@ -161,7 +161,7 @@ impl AdwAccent {
 
 /// Tokens semânticos da identidade visual inspirada no Adwaita (claro / escuro)
 #[derive(Debug, Clone, PartialEq)]
-pub struct Gtk4Palette {
+pub struct VisualPalette {
     pub scheme: ColorScheme,
     pub window_bg: Color32,
     pub window_fg: Color32,
@@ -196,7 +196,7 @@ pub struct Gtk4Palette {
     pub warning_fg: Color32,
 }
 
-impl Gtk4Palette {
+impl VisualPalette {
     pub fn adwaita_light(accent: AdwAccent) -> Self {
         let (accent_bg, accent_color) = accent.colors(ColorScheme::Light);
         Self {
@@ -275,7 +275,7 @@ impl Gtk4Palette {
 }
 
 // -----------------------------------------------------------------------------
-// 2. Configuração Global Reutilizável (`Gtk4Config`)
+// 2. Configuração Global Reutilizável (`VisualConfig`)
 // -----------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -333,7 +333,7 @@ impl DecorationLayout {
 
 /// Configuração visual comum, inspirada no Adwaita, pronta a reutilizar em projectos Rust
 #[derive(Debug, Clone)]
-pub struct Gtk4Config {
+pub struct VisualConfig {
     pub scheme: ColorScheme,
     pub gtk_theme_name: String,
     pub accent: AdwAccent,
@@ -349,16 +349,16 @@ pub struct Gtk4Config {
     pub widget_radius: u8,
     pub animations: bool,
     pub overlay_scrollbars: bool,
-    pub palette: Gtk4Palette,
+    pub palette: VisualPalette,
 }
 
-impl Default for Gtk4Config {
+impl Default for VisualConfig {
     fn default() -> Self {
         Self::adwaita_light()
     }
 }
 
-impl Gtk4Config {
+impl VisualConfig {
     /// Configuração visual clara, inspirada no Adwaita
     pub fn adwaita_light() -> Self {
         Self {
@@ -377,7 +377,7 @@ impl Gtk4Config {
             widget_radius: 6,
             animations: true,
             overlay_scrollbars: true,
-            palette: Gtk4Palette::adwaita_light(AdwAccent::Blue),
+            palette: VisualPalette::adwaita_light(AdwAccent::Blue),
         }
     }
 
@@ -399,7 +399,7 @@ impl Gtk4Config {
             widget_radius: 6,
             animations: true,
             overlay_scrollbars: true,
-            palette: Gtk4Palette::adwaita_dark(AdwAccent::Blue),
+            palette: VisualPalette::adwaita_dark(AdwAccent::Blue),
         }
     }
 
@@ -494,8 +494,8 @@ impl Gtk4Config {
             ColorScheme::Dark => "Adwaita-dark".to_string(),
         };
         self.palette = match self.scheme {
-            ColorScheme::Light => Gtk4Palette::adwaita_light(self.accent),
-            ColorScheme::Dark => Gtk4Palette::adwaita_dark(self.accent),
+            ColorScheme::Light => VisualPalette::adwaita_light(self.accent),
+            ColorScheme::Dark => VisualPalette::adwaita_dark(self.accent),
         };
     }
 
@@ -523,7 +523,7 @@ impl Gtk4Config {
         self.apply_to_ctx(&cc.egui_ctx);
     }
 
-    /// Alias compatível para `Gtk4Config::adwaita_light().with_system_dark_preference()`
+    /// Alias compatível para `VisualConfig::adwaita_light().with_system_dark_preference()`
     pub fn load_freebsd_xfce() -> Self {
         Self::adwaita_light().with_system_dark_preference()
     }
@@ -690,8 +690,8 @@ impl Gtk4Config {
     }
 }
 
-pub fn active_config(ctx: &Context) -> Gtk4Config {
-    ctx.data(|d| d.get_temp::<Gtk4Config>(Id::new("gtk4_lib_config")))
+pub fn active_config(ctx: &Context) -> VisualConfig {
+    ctx.data(|d| d.get_temp::<VisualConfig>(Id::new("gtk4_lib_config")))
         .unwrap_or_default()
 }
 
@@ -738,10 +738,10 @@ fn resolve_font_bytes(family: &str, monospace: bool) -> Option<Vec<u8>> {
 }
 
 // -----------------------------------------------------------------------------
-// 3. Componentes visuais inspirados no Adwaita (`gtk4`, nome histórico)
+// 3. Componentes visuais inspirados no Adwaita
 // -----------------------------------------------------------------------------
 
-pub mod gtk4 {
+pub mod widgets {
     use super::*;
 
     /// Envolve o conteúdo da janela com borda arredondada e fundo `window_bg` para CSD perfeito
@@ -880,7 +880,7 @@ pub mod gtk4 {
         }
     }
 
-    fn csd_window_button(ui: &mut Ui, kind: WindowButton, p: &Gtk4Palette) {
+    fn csd_window_button(ui: &mut Ui, kind: WindowButton, p: &VisualPalette) {
         let (rect, resp) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
         let bg = if resp.is_pointer_button_down_on() {
             p.button_active_bg
@@ -1579,11 +1579,16 @@ pub mod gtk4 {
     }
 }
 
+// Compatibilidade: os nomes antigos continuam disponíveis sem dependência de GTK.
+pub use widgets as gtk4;
+pub type Gtk4Config = VisualConfig;
+pub type Gtk4Palette = VisualPalette;
+
 // -----------------------------------------------------------------------------
 // 4. Compatibilidade (caso um projeto use `Gtk4AppConfig` / `gtk4_widgets`)
 // -----------------------------------------------------------------------------
 
-pub type Gtk4AppConfig = Gtk4Config;
+pub type Gtk4AppConfig = VisualConfig;
 
 pub mod gtk4_widgets {
     pub use super::gtk4::{
