@@ -193,6 +193,9 @@ impl ImpactGame {
                 self.vidas += 1;
             }
             TipoPowerUp::BolaDestruidora => {
+                for bola in self.bolas.iter_mut() {
+                    bola.raio = BOLA_RAIO * 1.75;
+                }
                 self.ativar_poder(TipoPowerUp::BolaDestruidora);
             }
             TipoPowerUp::Canhao => {
