@@ -64,30 +64,43 @@ impl PowerUp {
         }
 
         let centro = offset + self.pos.to_vec2();
+        let vertices = gema_vertices(centro, self.raio, self.tipo);
+        let sombra: Vec<egui::Pos2> = vertices
+            .iter()
+            .map(|p| *p + egui::Vec2::new(1.5, 2.0))
+            .collect();
 
-        // Sombra
-        let sombra = centro + egui::Vec2::new(1.0, 1.0);
-        painter.circle_filled(sombra, self.raio, egui::Color32::from_rgba_unmultiplied(0, 0, 0, 80));
+        painter.add(egui::Shape::convex_polygon(
+            sombra,
+            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 110),
+            egui::Stroke::NONE,
+        ));
+        painter.add(egui::Shape::convex_polygon(
+            vertices.clone(),
+            self.cor,
+            egui::Stroke::new(1.2_f32, egui::Color32::WHITE),
+        ));
 
-        // Cápsula principal (círculo com cor do tipo)
-        painter.circle_filled(centro, self.raio, self.cor);
-        painter.circle_stroke(
-            centro,
-            self.raio,
-            egui::Stroke::new(1.5_f32, egui::Color32::WHITE),
+        // Facetas internas para dar volume de pedra lapidada.
+        for (i, ponto) in vertices.iter().enumerate() {
+            if i % 2 == 0 {
+                painter.line_segment(
+                    [centro, *ponto],
+                    egui::Stroke::new(
+                        0.7_f32,
+                        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 150),
+                    ),
+                );
+            }
+        }
+        let centro_luz = egui::Rect::from_center_size(
+            centro - egui::Vec2::new(self.raio * 0.18, self.raio * 0.22),
+            egui::Vec2::splat(self.raio * 0.42),
         );
-
-        // Brilho pulsante (anel externo)
-        let tempo = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs_f32())
-            .unwrap_or(0.0);
-        let pulsar = (tempo * 5.0).sin();
-        let brilho_raio = self.raio + 2.0 + pulsar.abs() * 2.0;
-        painter.circle_stroke(
-            centro,
-            brilho_raio,
-            egui::Stroke::new(1.0_f32, egui::Color32::from_rgba_unmultiplied(255, 255, 255, 150)),
+        painter.rect_filled(
+            centro_luz,
+            1.5,
+            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 65),
         );
     }
 
@@ -103,6 +116,57 @@ impl PowerUp {
         );
         (self.pos - ponto_proximo).length_sq() <= self.raio * self.raio
     }
+}
+
+/// Devolve o contorno de uma lapidação diferente para cada power-up.
+fn gema_vertices(centro: egui::Pos2, raio: f32, tipo: TipoPowerUp) -> Vec<egui::Pos2> {
+    let pontos: &[(f32, f32)] = match tipo {
+        // Hexágono
+        TipoPowerUp::Multibola => &[
+            (-0.55, -0.85), (0.55, -0.85), (1.0, 0.0),
+            (0.55, 0.85), (-0.55, 0.85), (-1.0, 0.0),
+        ],
+        // Octógono
+        TipoPowerUp::RaqueteLarga => &[
+            (-0.42, -1.0), (0.42, -1.0), (1.0, -0.42), (1.0, 0.42),
+            (0.42, 1.0), (-0.42, 1.0), (-1.0, 0.42), (-1.0, -0.42),
+        ],
+        // Redonda
+        TipoPowerUp::VelocidadeLenta => &[
+            (0.0, -1.0), (0.5, -0.87), (0.87, -0.5), (1.0, 0.0),
+            (0.87, 0.5), (0.5, 0.87), (0.0, 1.0), (-0.5, 0.87),
+            (-0.87, 0.5), (-1.0, 0.0), (-0.87, -0.5), (-0.5, -0.87),
+        ],
+        // Princess (quadrada)
+        TipoPowerUp::VidaExtra => &[
+            (-0.72, -0.72), (0.72, -0.72), (0.72, 0.72), (-0.72, 0.72),
+        ],
+        // Kite
+        TipoPowerUp::BolaDestruidora => &[
+            (0.0, -1.0), (0.88, -0.12), (0.55, 0.62), (0.0, 1.0),
+            (-0.55, 0.62), (-0.88, -0.12),
+        ],
+        // Marquise
+        TipoPowerUp::Canhao => &[
+            (0.0, -1.0), (0.62, -0.55), (1.0, 0.0), (0.62, 0.55),
+            (0.0, 1.0), (-0.62, 0.55), (-1.0, 0.0), (-0.62, -0.55),
+        ],
+        // Emerald (cantos truncados)
+        TipoPowerUp::RaquetePequena => &[
+            (-0.48, -1.0), (0.48, -1.0), (1.0, -0.48), (1.0, 0.48),
+            (0.48, 1.0), (-0.48, 1.0), (-1.0, 0.48), (-1.0, -0.48),
+        ],
+        // Oval
+        TipoPowerUp::Ima => &[
+            (0.0, -1.0), (0.58, -0.82), (0.9, -0.42), (1.0, 0.0),
+            (0.9, 0.42), (0.58, 0.82), (0.0, 1.0), (-0.58, 0.82),
+            (-0.9, 0.42), (-1.0, 0.0), (-0.9, -0.42), (-0.58, -0.82),
+        ],
+    };
+
+    pontos.iter()
+        .map(|(x, y)| centro + egui::Vec2::new(x * raio, y * raio))
+        .collect()
 }
 
 pub struct PowerUps {
