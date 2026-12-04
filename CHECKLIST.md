@@ -159,6 +159,6 @@ A biblioteca será considerada numa versão utilizável quando:
 - [x] Documentar execução e incorporação noutros projectos.
 - [x] Confirmar `cargo check` / `cargo run` no FreeBSD, com execução visual confirmada pelo utilizador.
 - [x] Confirmar compilação optimizada com `cargo build --release` no FreeBSD (resultado comunicado pelo utilizador em 2026-12-04).
-- [ ] Investigar a linha vertical intermitente observada junto ao limite direito da área de conteúdo.
+- [x] Identificar a linha vertical como scrollbar (não é cursor nem defeito); confirmar funcionamento da roda do rato, realce ao passar o ponteiro e cor associada à cor de destaque.
 
-**Nota:** a criação dos ficheiros no repositório não constitui, por si só, validação de compilação. Os pontos de teste permanecem pendentes até confirmação no sistema de destino.
+**Validação final — utilizador, 2026-12-04:** `cargo run --release` executado com sucesso no FreeBSD. O utilizador confirmou que os componentes, controlos, temas e restantes funcionalidades estão correctos. A scrollbar apresenta a cor de destaque; a linha anteriormente confundida com cursor é comportamento normal da barra de deslocamento.
