@@ -172,7 +172,7 @@ fn desenhar_menu(
                         .size(15.0),
                 );
                 ui.label(
-                    egui::RichText::new("Selecciona as cápsulas que podem aparecer durante o jogo.")
+                    egui::RichText::new("Selecciona os poderes que ficam activos ao recolher cápsulas; os restantes dão pontos.")
                         .size(12.0)
                         .color(egui::Color32::from_rgb(0x9A, 0x99, 0x9E)),
                 );
