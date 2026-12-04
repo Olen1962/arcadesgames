@@ -11,7 +11,7 @@ mod powerups;
 
 use eframe::egui;
 use impact::ImpactGame;
-use libs::{gtk4, Gtk4Config};
+use libs::{widgets, VisualConfig};
 
 use constants::Cores;
 
@@ -79,7 +79,7 @@ impl eframe::App for ArcadeApp {
 }
 
 fn main() -> eframe::Result<()> {
-    let cfg = Gtk4Config::load_freebsd_xfce().with_accent(libs::AdwAccent::Blue);
+    let cfg = VisualConfig::load_freebsd_xfce().with_accent(libs::AdwAccent::Blue);
     eframe::run_native(
         "Arcade Games",
         cfg.native_options("org.olen1962.arcadegames", [980.0, 660.0]),
@@ -91,14 +91,14 @@ fn main() -> eframe::Result<()> {
 }
 
 fn desenhar_menu(ctx: &egui::Context, tela: &mut Tela, sair: &mut bool) {
-    gtk4::adw_application_window(ctx, |ui| {
-        gtk4::adw_header_bar(
+    widgets::adw_application_window(ctx, |ui| {
+        widgets::adw_header_bar(
             ui,
             "Arcade Games",
             Some("Impact! • Breakout estilo ZX Spectrum 1988"),
             |_ui| {},
             |ui| {
-                if gtk4::gtk_button_destructive(ui, "Sair").clicked() {
+                if widgets::gtk_button_destructive(ui, "Sair").clicked() {
                     *sair = true;
                 }
             },
@@ -106,7 +106,7 @@ fn desenhar_menu(ctx: &egui::Context, tela: &mut Tela, sair: &mut bool) {
 
         ui.add_space(24.0);
 
-        gtk4::adw_clamp(ui, 520.0, |ui| {
+        widgets::adw_clamp(ui, 520.0, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(20.0);
                 ui.label(
@@ -123,18 +123,18 @@ fn desenhar_menu(ctx: &egui::Context, tela: &mut Tela, sair: &mut bool) {
                 );
                 ui.add_space(24.0);
 
-                if gtk4::gtk_button_suggested(ui, "Jogar Impact!").clicked() {
+                if widgets::gtk_button_suggested(ui, "Jogar Impact!").clicked() {
                     *tela = Tela::Jogo(ImpactGame::novo());
                 }
                 ui.add_space(12.0);
-                if gtk4::gtk_button_flat(ui, "Editor de níveis").clicked() {
-                    gtk4::adw_toast(ctx, "Editor de níveis ainda não implementado");
+                if widgets::gtk_button_flat(ui, "Editor de níveis").clicked() {
+                    widgets::adw_toast(ctx, "Editor de níveis ainda não implementado");
                 }
             });
 
             ui.add_space(16.0);
 
-            gtk4::adw_banner(
+            widgets::adw_banner(
                 ui,
                 "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
                 None,
