@@ -608,9 +608,11 @@ impl ImpactGame {
         if let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
             self.pontuacao += 50;
             if self.powerup_habilitado(tipo) {
+                // A mensagem do poder identifica o efeito recolhido.
                 self.aplicar_power_up(tipo);
+            } else {
+                self.mostrar_mensagem("+50 PONTOS", 1.2);
             }
-            self.mostrar_mensagem("+50 PONTOS", 1.2);
             self.audio.bip_powerup();
         }
 
