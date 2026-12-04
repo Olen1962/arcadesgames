@@ -58,7 +58,6 @@ impl Projetil {
 #[derive(Clone, Copy)]
 struct PoderAtivo {
     tipo: TipoPowerUp,
-    tempo_restante: f32,
 }
 
 // Ação a executar após deteção de colisão bola-tijolo
@@ -82,6 +81,7 @@ pub struct ImpactGame {
     projeteis: Vec<Projetil>,
     pub audio: ImpactAudio,
     poderes_ativos: Vec<PoderAtivo>,
+    powerups_habilitados: Vec<TipoPowerUp>,
     pub mensagem: String,
     pub tempo_mensagem: f32,
     pub terminou: bool,
@@ -92,7 +92,7 @@ pub struct ImpactGame {
 }
 
 impl ImpactGame {
-    pub fn novo() -> Self {
+    pub fn novo(powerups_habilitados: Vec<TipoPowerUp>) -> Self {
         let mut bolas = Vec::new();
         bolas.push(Ball::novo());
 
@@ -108,6 +108,7 @@ impl ImpactGame {
             projeteis: Vec::new(),
             audio: ImpactAudio::novo(),
             poderes_ativos: Vec::new(),
+            powerups_habilitados,
             mensagem: String::new(),
             tempo_mensagem: 0.0,
             terminou: false,
@@ -133,41 +134,22 @@ impl ImpactGame {
     }
 
     fn tem_poder(&self, tipo: TipoPowerUp) -> bool {
-        self.poderes_ativos
-            .iter()
-            .any(|p| p.tipo == tipo && p.tempo_restante > 0.0)
+        self.poderes_ativos.iter().any(|p| p.tipo == tipo)
     }
 
-    fn ativar_poder(&mut self, tipo: TipoPowerUp, duracao: f32) {
-        if let Some(p) = self
-            .poderes_ativos
-            .iter_mut()
-            .find(|p| p.tipo == tipo)
-        {
-            p.tempo_restante = duracao;
-        } else {
-            self.poderes_ativos.push(PoderAtivo { tipo, tempo_restante: duracao });
+    fn ativar_poder(&mut self, tipo: TipoPowerUp) {
+        if !self.tem_poder(tipo) {
+            self.poderes_ativos.push(PoderAtivo { tipo });
         }
     }
 
-    fn limpar_poderes_expirados(&mut self, dt: f32) {
-        for p in self.poderes_ativos.iter_mut() {
-            p.tempo_restante = (p.tempo_restante - dt).max(0.0);
+    fn tipo_powerup_aleatorio(&mut self) -> Option<TipoPowerUp> {
+        if self.powerups_habilitados.is_empty() {
+            return None;
         }
-        self.poderes_ativos
-            .retain(|p| p.tempo_restante > 0.0);
-    }
-
-    fn tipo_powerup_aleatorio(&mut self) -> TipoPowerUp {
-        match (self.random_float() * 7.0) as i32 {
-            0 => TipoPowerUp::Multibola,
-            1 => TipoPowerUp::RaqueteLarga,
-            2 => TipoPowerUp::VelocidadeLenta,
-            3 => TipoPowerUp::VidaExtra,
-            4 => TipoPowerUp::BolaDestruidora,
-            5 => TipoPowerUp::Canhao,
-            _ => TipoPowerUp::RaquetePequena,
-        }
+        let indice = (self.random_float() * self.powerups_habilitados.len() as f32)
+            as usize;
+        self.powerups_habilitados.get(indice).copied()
     }
 
     fn aplicar_power_up(&mut self, tipo: TipoPowerUp) {
@@ -190,18 +172,22 @@ impl ImpactGame {
                 self.mostrar_mensagem("MULTIBALL! (3 bolas)", 2.0);
             }
             TipoPowerUp::RaqueteLarga => {
+                self.poderes_ativos
+                    .retain(|p| p.tipo != TipoPowerUp::RaquetePequena);
                 self.paddle.set_largura(self.paddle.largura_base * 1.5);
-                self.ativar_poder(TipoPowerUp::RaqueteLarga, POWERUP_DURACAO_PADRAO);
+                self.ativar_poder(TipoPowerUp::RaqueteLarga);
                 self.mostrar_mensagem("RAQUETE ALARGADA (A)", 2.0);
             }
             TipoPowerUp::VelocidadeLenta => {
-                for bola in self.bolas.iter_mut() {
-                    if bola.ativa {
-                        bola.vel *= 0.6;
-                        bola.velocidade *= 0.6;
+                if !self.tem_poder(TipoPowerUp::VelocidadeLenta) {
+                    for bola in self.bolas.iter_mut() {
+                        if bola.ativa {
+                            bola.vel *= 0.6;
+                            bola.velocidade *= 0.6;
+                        }
                     }
+                    self.ativar_poder(TipoPowerUp::VelocidadeLenta);
                 }
-                self.ativar_poder(TipoPowerUp::VelocidadeLenta, POWERUP_DURACAO_PADRAO);
                 self.mostrar_mensagem("VELOCIDADE LENTA (S)", 2.0);
             }
             TipoPowerUp::VidaExtra => {
@@ -209,15 +195,18 @@ impl ImpactGame {
                 self.mostrar_mensagem("VIDA EXTRA (V)", 1.5);
             }
             TipoPowerUp::BolaDestruidora => {
-                self.ativar_poder(TipoPowerUp::BolaDestruidora, POWERUP_DURACAO_PADRAO);
+                self.ativar_poder(TipoPowerUp::BolaDestruidora);
                 self.mostrar_mensagem("BOLA DESTRUIDORA (D)", 2.0);
             }
             TipoPowerUp::Canhao => {
-                self.ativar_poder(TipoPowerUp::Canhao, POWERUP_DURACAO_PADRAO);
+                self.ativar_poder(TipoPowerUp::Canhao);
                 self.mostrar_mensagem("CANHÃO ATIVADO (C) - ESPAÇO para disparar", 3.0);
             }
             TipoPowerUp::RaquetePequena => {
+                self.poderes_ativos
+                    .retain(|p| p.tipo != TipoPowerUp::RaqueteLarga);
                 self.paddle.set_largura(self.paddle.largura_base * 0.6);
+                self.ativar_poder(TipoPowerUp::RaquetePequena);
                 self.mostrar_mensagem("RAQUETE PEQUENA (R)", 2.0);
             }
         }
@@ -257,9 +246,7 @@ impl ImpactGame {
             self.tempo_mensagem = (self.tempo_mensagem - dt).max(0.0);
         }
 
-        self.limpar_poderes_expirados(dt);
-
-        if self.tempo_ultimo_disparo > 0.0 {
+         if self.tempo_ultimo_disparo > 0.0 {
             self.tempo_ultimo_disparo = (self.tempo_ultimo_disparo - dt).max(0.0);
         }
 
@@ -331,11 +318,12 @@ impl ImpactGame {
                 };
                 if self.random_float() < 0.15 {
                     let pos = self.tijolos.bricks[t_idx].center();
-                    let tipo_pu = self.tipo_powerup_aleatorio();
-                    self.power_ups
-                        .items
-                        .push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
-                    self.audio.bip_powerup();
+                    if let Some(tipo_pu) = self.tipo_powerup_aleatorio() {
+                        self.power_ups
+                            .items
+                            .push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
+                        self.audio.bip_powerup();
+                    }
                 }
             }
         }
@@ -494,9 +482,10 @@ impl ImpactGame {
                     self.audio.bip_colisao_tijolo();
                     if self.random_float() < 0.15 {
                         let pos = self.tijolos.bricks[idx].center();
-                        let tipo_pu = self.tipo_powerup_aleatorio();
-                        powerups_soltar.push((pos, tipo_pu));
-                        self.audio.bip_powerup();
+                        if let Some(tipo_pu) = self.tipo_powerup_aleatorio() {
+                            powerups_soltar.push((pos, tipo_pu));
+                            self.audio.bip_powerup();
+                        }
                     }
                 }
                 AcaoTijolo::Dano { idx } => {
@@ -799,16 +788,6 @@ impl ImpactGame {
                 ),
                 galley,
                 egui::Color32::BLACK,
-            );
-
-            let porcentagem = poder.tempo_restante / POWERUP_DURACAO_PADRAO;
-            painter.rect_filled(
-                egui::Rect::from_min_size(
-                    egui::Pos2::new(rect_ind.left(), rect_ind.bottom() + 2.0),
-                    egui::Vec2::new(w_ind * porcentagem, 3.0),
-                ),
-                1.0,
-                cor,
             );
 
             indicador_x -= 30.0;
