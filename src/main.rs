@@ -24,7 +24,7 @@ struct ArcadeApp {
     tela: Tela,
     sair: bool,
     cores: Cores,
-    powerups_ativos: [bool; 7],
+    powerups_ativos: [bool; 8],
 }
 
 impl Default for ArcadeApp {
@@ -33,7 +33,7 @@ impl Default for ArcadeApp {
             tela: Tela::Menu,
             sair: false,
             cores: Cores::neon(),
-            powerups_ativos: [true; 7],
+            powerups_ativos: [true; 8],
         }
     }
 }
@@ -115,7 +115,7 @@ fn desenhar_menu(
     ctx: &egui::Context,
     tela: &mut Tela,
     sair: &mut bool,
-    powerups_ativos: &mut [bool; 7],
+    powerups_ativos: &mut [bool; 8],
 ) {
     widgets::adw_application_window(ctx, |ui| {
         widgets::adw_header_bar(
@@ -158,6 +158,7 @@ fn desenhar_menu(
                         TipoPowerUp::BolaDestruidora,
                         TipoPowerUp::Canhao,
                         TipoPowerUp::RaquetePequena,
+                        TipoPowerUp::Ima,
                     ]
                     .into_iter()
                     .zip(powerups_ativos.iter())
@@ -184,6 +185,7 @@ fn desenhar_menu(
                     ui.checkbox(&mut powerups_ativos[4], "Bola destruidora (D)");
                     ui.checkbox(&mut powerups_ativos[5], "Canhão (C)");
                     ui.checkbox(&mut powerups_ativos[6], "Raquete pequena (R)");
+                    ui.checkbox(&mut powerups_ativos[7], "Íman");
                 });
                 ui.add_space(12.0);
                 if widgets::gtk_button_flat(ui, "Editor de níveis").clicked() {
