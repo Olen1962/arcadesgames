@@ -524,26 +524,8 @@ impl ImpactGame {
         // Processar bolas presas na raquete (fora do loop acima para evitar borrow)
         for bi in 0..self.bolas.len() {
             if self.bolas[bi].presa_raquete {
-                let direccionar = ctx.input(|i| {
-                    let mut direcao = 0.0;
-                    if i.key_down(egui::Key::ArrowUp) {
-                        direcao -= 1.0;
-                    }
-                    if i.key_down(egui::Key::ArrowDown) {
-                        direcao += 1.0;
-                    }
-                    direcao
-                });
-                if ima_ativo && direccionar != 0.0 {
-                    self.bolas[bi].pos.x += direccionar * self.bolas[bi].velocidade * dt;
-                } else if !ima_ativo {
-                    self.bolas[bi].pos.x = self.paddle.center_x();
-                }
-                let limite = self.paddle.largura_atual() * 0.5 - self.bolas[bi].raio;
-                self.bolas[bi].pos.x = self.bolas[bi].pos.x.clamp(
-                    self.paddle.center_x() - limite,
-                    self.paddle.center_x() + limite,
-                );
+                // A bola acompanha sempre o centro da nave enquanto está presa pelo íman.
+                self.bolas[bi].pos.x = self.paddle.center_x();
                 self.bolas[bi].pos.y =
                     self.paddle.top() - self.bolas[bi].raio - 1.0;
 
@@ -918,25 +900,9 @@ impl ImpactGame {
             bola.desenhar(&painter, campo_min, cores);
         }
 
-        // Mensagens flutuantes
-        if !self.mensagem.is_empty() && self.tempo_mensagem > 0.0 {
-            let alpha = (self.tempo_mensagem.clamp(0.0, 1.0) * 255.0) as u8;
-            let cor = egui::Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, alpha);
-            let centro = campo_min + egui::Vec2::new(LARGURA_JOGO * 0.5, ALTURA_JOGO * 0.5);
-            painter.text(
-                centro,
-                egui::Align2::CENTER_CENTER,
-                &self.mensagem,
-                egui::FontId::new(24.0, egui::FontFamily::Proportional),
-                cor,
-            );
-        }
-
-        // Instruções
+        // Instrução discreta enquanto a bola aguarda lançamento.
         if self.bolas.iter().any(|b| b.presa_raquete) && !self.terminou {
-            let instrucao = if self.tem_poder(TipoPowerUp::Ima) {
-                "↑ / ↓: direccionar bola • ESPAÇO: lançar"
-            } else if canhao_ativo {
+            let instrucao = if canhao_ativo {
                 "ESPAÇO: lançar bola / disparar canhão"
             } else {
                 "ESPAÇO: lançar bola"
