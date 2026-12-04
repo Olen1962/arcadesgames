@@ -143,14 +143,23 @@ impl ImpactGame {
         }
     }
 
-    fn tipo_powerup_aleatorio(&mut self) -> Option<TipoPowerUp> {
-        if self.powerups_habilitados.is_empty() {
-            return None;
-        }
-        let indice = ((self.random_float() * self.powerups_habilitados.len() as f32)
-            as usize)
-            .min(self.powerups_habilitados.len() - 1);
-        self.powerups_habilitados.get(indice).copied()
+    fn tipo_powerup_aleatorio(&mut self) -> TipoPowerUp {
+        const TIPOS: [TipoPowerUp; 7] = [
+            TipoPowerUp::Multibola,
+            TipoPowerUp::RaqueteLarga,
+            TipoPowerUp::VelocidadeLenta,
+            TipoPowerUp::VidaExtra,
+            TipoPowerUp::BolaDestruidora,
+            TipoPowerUp::Canhao,
+            TipoPowerUp::RaquetePequena,
+        ];
+        let indice = ((self.random_float() * TIPOS.len() as f32) as usize)
+            .min(TIPOS.len() - 1);
+        TIPOS[indice]
+    }
+
+    fn powerup_habilitado(&self, tipo: TipoPowerUp) -> bool {
+        self.powerups_habilitados.contains(&tipo)
     }
 
     fn aplicar_power_up(&mut self, tipo: TipoPowerUp) {
@@ -319,12 +328,11 @@ impl ImpactGame {
                 };
                 if self.random_float() < 0.15 {
                     let pos = self.tijolos.bricks[t_idx].center();
-                    if let Some(tipo_pu) = self.tipo_powerup_aleatorio() {
-                        self.power_ups
-                            .items
-                            .push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
-                        self.audio.bip_powerup();
-                    }
+                    let tipo_pu = self.tipo_powerup_aleatorio();
+                    self.power_ups
+                        .items
+                        .push(PowerUp::novo(pos, tipo_pu, &mut self.seed));
+                    self.audio.bip_powerup();
                 }
             }
         }
@@ -521,10 +529,9 @@ impl ImpactGame {
                     self.audio.bip_colisao_tijolo();
                     if self.random_float() < 0.15 {
                         let pos = self.tijolos.bricks[idx].center();
-                        if let Some(tipo_pu) = self.tipo_powerup_aleatorio() {
-                            powerups_soltar.push((pos, tipo_pu));
-                            self.audio.bip_powerup();
-                        }
+                        let tipo_pu = self.tipo_powerup_aleatorio();
+                        powerups_soltar.push((pos, tipo_pu));
+                        self.audio.bip_powerup();
                     }
                 }
                 AcaoTijolo::Dano { idx } => {
@@ -599,8 +606,14 @@ impl ImpactGame {
         self.power_ups.atualizar_todos(dt);
 
         if let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
-            self.aplicar_power_up(tipo);
-            self.audio.bip_powerup();
+            if self.powerup_habilitado(tipo) {
+                self.aplicar_power_up(tipo);
+                self.audio.bip_powerup();
+            } else {
+                self.pontuacao += 50;
+                self.mostrar_mensagem("+50 PONTOS", 1.2);
+                self.audio.bip_powerup();
+            }
         }
 
         // ---------- NÍVEL COMPLETO ----------
