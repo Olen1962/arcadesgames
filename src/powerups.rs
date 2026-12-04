@@ -44,6 +44,17 @@ impl PowerUp {
 
     pub fn atualizar(&mut self, dt: f32) {
         self.pos += self.vel * dt;
+
+        let limite_esquerdo = MARGEM_ESQUERDA + self.raio;
+        let limite_direito = LARGURA_JOGO - MARGEM_ESQUERDA - self.raio;
+
+        if self.pos.x < limite_esquerdo {
+            self.pos.x = limite_esquerdo;
+            self.vel.x = self.vel.x.abs();
+        } else if self.pos.x > limite_direito {
+            self.pos.x = limite_direito;
+            self.vel.x = -self.vel.x.abs();
+        }
     }
 
     pub fn desenhar(&self, painter: &egui::Painter, offset: egui::Pos2) {
