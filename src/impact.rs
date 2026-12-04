@@ -94,7 +94,7 @@ impl ImpactGame {
         let mut bolas = Vec::new();
         bolas.push(Ball::novo());
 
-        let mut jogo = Self {
+        let jogo = Self {
             pontuacao: 0,
             vidas: 3,
             nivel: 1,
@@ -233,9 +233,6 @@ impl ImpactGame {
         // P = Pausar / Despausar
         if input.key_pressed(egui::Key::P) {
             self.pausado = !self.pausado;
-            if self.pausado {
-            } else {
-            }
         }
 
          if self.tempo_ultimo_disparo > 0.0 {
@@ -599,8 +596,7 @@ impl ImpactGame {
                 if self.vidas <= 0 {
                     self.terminou = true;
                     self.audio.bip_fim_jogo();
-                } else {
-                }
+            }
             }
         }
 
