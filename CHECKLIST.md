@@ -10,7 +10,7 @@
 - [x] Garantir que pode ser copiado directamente para outro projecto.
 - [x] Confirmar integração através de `mod libs;`.
 - [x] Evitar tornar obrigatória a criação de uma crate independente.
-- [ ] Manter o código organizado, legível e documentado.
+- [x] Manter o código organizado, legível e documentado.
 - [x] Preservar uma versão de referência sob controlo de versões.
 
 ### 2. Independência de GTK
@@ -74,7 +74,9 @@
 
 ### 7. Reutilização e evolução
 
-- [ ] Garantir que o ficheiro pode ser utilizado noutros projectos.
+- [x] Definir API pública neutra (`VisualConfig`, `VisualPalette` e `widgets`).
+- [x] Preservar aliases para compatibilidade com a API histórica.
+- [ ] Validar a reutilização através de um projecto independente mínimo.
 - [ ] Manter uma versão de referência actualizada.
 - [ ] Registar as alterações relevantes.
 - [ ] Avaliar se novos elementos visuais são de utilidade geral.
@@ -127,3 +129,18 @@ A biblioteca será considerada numa versão utilizável quando:
 ---
 
 **Regra permanente:** a biblioteca visual determina como os elementos são apresentados; as bibliotecas funcionais determinam o que os elementos fazem; as aplicações determinam como essas funcionalidades são utilizadas.
+
+
+### 11. Registo de validação — 2026-12-04
+
+**Aplicação:** arcade-games  
+**Sistema testado:** FreeBSD
+
+- [x] API visual migrada para os nomes neutros `VisualConfig`, `VisualPalette` e `widgets`.
+- [x] Aliases históricos mantidos para compatibilidade.
+- [x] Aplicação actualizada para consumir a API neutra.
+- [x] Utilizador confirmou arranque, menu, jogo, regresso ao menu e saída.
+- [ ] Criar e validar um projecto mínimo independente que copie apenas `libs.rs`.
+- [ ] Validar compilação de produção e portabilidade noutros sistemas.
+
+**Nota:** a biblioteca continua a utilizar `egui` / `eframe` como backend gráfico. A sua reutilização exige declarar estas dependências no `Cargo.toml` do projecto que a incorporar.
