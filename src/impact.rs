@@ -358,6 +358,7 @@ impl ImpactGame {
             let dt_bola = ctx.input(|i| i.predicted_dt).clamp(0.0, 1.0 / 30.0) / steps as f32;
 
             for _ in 0..steps {
+                let pos_anterior = self.bolas[bi].pos;
                 let vel_bola = self.bolas[bi].vel;
                 self.bolas[bi].pos += vel_bola * dt_bola;
 
@@ -416,22 +417,59 @@ impl ImpactGame {
                 }
 
                 if let Some(ti) = tijolo_hit {
+                    let tijolo = &self.tijolos.bricks[ti];
+
                     if bola_destruidora_ativa {
-                        acoes_tijolo.push(AcaoTijolo::Destruir { idx: ti, tipo: self.tijolos.bricks[ti].tipo });
+                        acoes_tijolo.push(AcaoTijolo::Destruir {
+                            idx: ti,
+                            tipo: tijolo.tipo,
+                        });
                     } else {
-                        if self.tijolos.bricks[ti].vida > 1 {
+                        if tijolo.vida > 1 {
                             acoes_tijolo.push(AcaoTijolo::Dano { idx: ti });
                             pontos_ganhos += 5;
                         } else {
-                            acoes_tijolo.push(AcaoTijolo::Destruir { idx: ti, tipo: self.tijolos.bricks[ti].tipo });
-                            pontos_ganhos += match self.tijolos.bricks[ti].tipo {
+                            acoes_tijolo.push(AcaoTijolo::Destruir {
+                                idx: ti,
+                                tipo: tijolo.tipo,
+                            });
+                            pontos_ganhos += match tijolo.tipo {
                                 TipoTijolo::Normal => 10,
                                 TipoTijolo::Duplo => 20,
                                 TipoTijolo::Especial => 50,
                                 TipoTijolo::Obstaculo => 0,
                             };
                         }
-                        // Só uma colisão por bola por frame
+
+                        // A bola normal ricocheteia; só a bola destruidora atravessa tijolos.
+                        let rect = tijolo.rect;
+                        let raio = self.bolas[bi].raio;
+                        let anterior = pos_anterior;
+                        let atual = self.bolas[bi].pos;
+
+                        if anterior.y + raio <= rect.top() {
+                            self.bolas[bi].pos.y = rect.top() - raio - 0.1;
+                            self.bolas[bi].vel.y = -self.bolas[bi].vel.y.abs();
+                        } else if anterior.y - raio >= rect.bottom() {
+                            self.bolas[bi].pos.y = rect.bottom() + raio + 0.1;
+                            self.bolas[bi].vel.y = self.bolas[bi].vel.y.abs();
+                        } else if anterior.x + raio <= rect.left() {
+                            self.bolas[bi].pos.x = rect.left() - raio - 0.1;
+                            self.bolas[bi].vel.x = -self.bolas[bi].vel.x.abs();
+                        } else if anterior.x - raio >= rect.right() {
+                            self.bolas[bi].pos.x = rect.right() + raio + 0.1;
+                            self.bolas[bi].vel.x = self.bolas[bi].vel.x.abs();
+                        } else {
+                            let dx = atual.x - rect.center().x;
+                            let dy = atual.y - rect.center().y;
+                            if dx.abs() > dy.abs() {
+                                self.bolas[bi].vel.x = -self.bolas[bi].vel.x;
+                            } else {
+                                self.bolas[bi].vel.y = -self.bolas[bi].vel.y;
+                            }
+                        }
+
+                        // Só uma colisão por bola por frame.
                         break;
                     }
                 }
@@ -571,9 +609,7 @@ impl ImpactGame {
             self.tijolos = Bricks::novo_nivel_1();
             self.inimigos = Inimigos::novo_nivel_1(self.nivel);
             self.bolas = vec![Ball::novo()];
-            // Resetar poderes temporários ao mudar de nível
-            self.poderes_ativos.clear();
-            self.paddle.set_largura(RAQUETE_LARGURA_BASE);
+            // Os poderes mantêm-se até perder a última bola.
             self.mostrar_mensagem(&format!("Nível {}", self.nivel), 2.0);
             self.audio.bip_nivel_completo();
         }
