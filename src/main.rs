@@ -72,24 +72,18 @@ impl eframe::App for ArcadeApp {
                         });
 
                         ui.add_space(2.0);
-                        ui.horizontal(|ui| {
-                            ui.add_space(
-                                ((ui.available_width()
-                                    - ui.fonts(|f| f.glyph_width(
-                                        &egui::FontId::proportional(13.0),
+                        ui.with_layout(
+                            egui::Layout::top_down(egui::Align::Center),
+                            |ui| {
+                                ui.label(
+                                    egui::RichText::new(
                                         "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
-                                    )))
-                                    * 0.5)
-                                    .max(0.0),
-                            );
-                            ui.label(
-                                egui::RichText::new(
-                                    "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
-                                )
-                                .size(13.0)
-                                .color(egui::Color32::from_rgb(0x9A, 0x99, 0x9E)),
-                            );
-                        });
+                                    )
+                                    .size(13.0)
+                                    .color(egui::Color32::from_rgb(0x9A, 0x99, 0x9E)),
+                                );
+                            },
+                        );
                     });
 
                 if jogo.sair_para_menu {
