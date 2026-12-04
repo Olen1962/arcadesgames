@@ -59,32 +59,19 @@ impl eframe::App for ArcadeApp {
             Tela::Jogo(jogo) => {
                 egui::TopBottomPanel::bottom("game_controls")
                     .exact_height(30.0)
-                    .frame(egui::Frame::NONE)
+                    .frame(egui::Frame::NONE.fill(egui::Color32::BLACK))
                     .show(ctx, |ui| {
                         ui.with_layout(
-                            egui::Layout::left_to_right(egui::Align::Center)
-                                .with_main_justify(true),
+                            egui::Layout::top_down(egui::Align::Center),
                             |ui| {
-                                let verde = egui::Color32::from_rgb(0x00, 0xFF, 0x80);
-                                let amarelo = egui::Color32::from_rgb(0xFF, 0xEB, 0x00);
-                                let rosa = egui::Color32::from_rgb(0xFF, 0x55, 0xCC);
-                                let texto = egui::Color32::from_rgb(0xD0, 0xD0, 0xD8);
-                                let separador = egui::Color32::from_rgb(0x65, 0x65, 0x75);
-
-                                ui.label(egui::RichText::new("SETAS/A-D").size(13.0).strong().color(verde));
-                                ui.label(egui::RichText::new("mover").size(13.0).color(texto));
-                                ui.label(egui::RichText::new("•").color(separador));
-                                ui.label(egui::RichText::new("ESPAÇO").size(13.0).strong().color(amarelo));
-                                ui.label(egui::RichText::new("lançar/disparar").size(13.0).color(texto));
-                                ui.label(egui::RichText::new("•").color(separador));
-                                ui.label(egui::RichText::new("P").size(13.0).strong().color(rosa));
-                                ui.label(egui::RichText::new("pausar").size(13.0).color(texto));
-                                ui.label(egui::RichText::new("•").color(separador));
-                                ui.label(egui::RichText::new("M").size(13.0).strong().color(verde));
-                                ui.label(egui::RichText::new("menu").size(13.0).color(texto));
-                                ui.label(egui::RichText::new("•").color(separador));
-                                ui.label(egui::RichText::new("Q").size(13.0).strong().color(amarelo));
-                                ui.label(egui::RichText::new("sair").size(13.0).color(texto));
+                                ui.label(
+                                    egui::RichText::new(
+                                        "SETAS/A-D: mover • ESPAÇO: lançar/disparar • P: pausar • M: menu • Q: sair",
+                                    )
+                                    .size(13.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(0x00, 0xFF, 0xFF)),
+                                );
                             },
                         );
                     });
