@@ -87,7 +87,7 @@ impl eframe::App for ArcadeApp {
 
                 if jogo.sair_para_menu {
                     voltar_menu = true;
-                } else if jogo.terminou && jogo.tempo_mensagem <= 0.0 {
+                } else if jogo.terminou {
                     voltar_menu = true;
                 }
             }
