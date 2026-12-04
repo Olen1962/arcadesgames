@@ -916,6 +916,43 @@ impl ImpactGame {
                 egui::Color32::WHITE,
             );
         }
+
+        if self.terminou {
+            painter.rect_filled(
+                campo,
+                0.0,
+                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 225),
+            );
+            painter.text(
+                campo.center() - egui::Vec2::new(0.0, 95.0),
+                egui::Align2::CENTER_CENTER,
+                "GAME OVER",
+                egui::FontId::new(62.0, egui::FontFamily::Monospace),
+                egui::Color32::from_rgb(0xFF, 0x35, 0x35),
+            );
+            let opcoes = [
+                ("J", "JOGAR NOVAMENTE"),
+                ("M", "VOLTAR AO MENU"),
+                ("Q", "SAIR"),
+            ];
+            for (indice, (tecla, descricao)) in opcoes.iter().enumerate() {
+                let y = campo.center().y - 10.0 + indice as f32 * 42.0;
+                painter.text(
+                    egui::Pos2::new(campo.center().x - 145.0, y),
+                    egui::Align2::CENTER_CENTER,
+                    *tecla,
+                    egui::FontId::new(27.0, egui::FontFamily::Monospace),
+                    egui::Color32::from_rgb(0xFF, 0xE4, 0x45),
+                );
+                painter.text(
+                    egui::Pos2::new(campo.center().x + 25.0, y),
+                    egui::Align2::CENTER_CENTER,
+                    *descricao,
+                    egui::FontId::new(22.0, egui::FontFamily::Monospace),
+                    egui::Color32::WHITE,
+                );
+            }
+        }
     }
 }
 
