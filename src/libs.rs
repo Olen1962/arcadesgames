@@ -33,9 +33,12 @@
 //! Os nomes históricos `gtk4`, `Gtk4Config` e `Gtk4Palette` permanecem disponíveis
 //! como aliases de compatibilidade; nenhum deles representa uma dependência de GTK.
 //!
-//! ## Dependências e integração com o sistema
+//! ## Limite da biblioteca e dependências
 //!
-//! - Dependências Rust: `eframe` e `egui` (série 0.31).
+//! - A biblioteca contém apenas apresentação, temas, tipografia e componentes visuais.
+//! - Não contém menus de aplicação, lógica de jogo, áudio ou gestão de ficheiros.
+//! - Backend gráfico actual: `egui` / `eframe` (série 0.31).
+//! - Dependências Rust directas: `eframe` e `egui`.
 //! - Não requer GTK4 nem gtk-rs.
 //! - A leitura de `GTK_THEME`, `GDK_SCALE` e do ficheiro
 //!   `~/.config/gtk-4.0/settings.ini` é opcional e serve apenas para detectar preferências
