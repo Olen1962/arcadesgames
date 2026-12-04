@@ -147,8 +147,9 @@ impl ImpactGame {
         if self.powerups_habilitados.is_empty() {
             return None;
         }
-        let indice = (self.random_float() * self.powerups_habilitados.len() as f32)
-            as usize;
+        let indice = ((self.random_float() * self.powerups_habilitados.len() as f32)
+            as usize)
+            .min(self.powerups_habilitados.len() - 1);
         self.powerups_habilitados.get(indice).copied()
     }
 
@@ -181,9 +182,9 @@ impl ImpactGame {
             TipoPowerUp::VelocidadeLenta => {
                 if !self.tem_poder(TipoPowerUp::VelocidadeLenta) {
                     for bola in self.bolas.iter_mut() {
+                        bola.velocidade *= 0.6;
                         if bola.ativa {
                             bola.vel *= 0.6;
-                            bola.velocidade *= 0.6;
                         }
                     }
                     self.ativar_poder(TipoPowerUp::VelocidadeLenta);
