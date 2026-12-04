@@ -13,7 +13,7 @@ use eframe::egui;
 use impact::ImpactGame;
 use libs::{widgets, VisualConfig};
 
-use constants::Cores;
+use constants::{Cores, TipoPowerUp};
 
 enum Tela {
     Menu,
@@ -24,6 +24,7 @@ struct ArcadeApp {
     tela: Tela,
     sair: bool,
     cores: Cores,
+    powerups_ativos: [bool; 7],
 }
 
 impl Default for ArcadeApp {
@@ -32,6 +33,7 @@ impl Default for ArcadeApp {
             tela: Tela::Menu,
             sair: false,
             cores: Cores::neon(),
+            powerups_ativos: [true; 7],
         }
     }
 }
@@ -54,7 +56,7 @@ impl eframe::App for ArcadeApp {
 
         match &mut self.tela {
             Tela::Menu => {
-                desenhar_menu(ctx, &mut self.tela, &mut self.sair);
+                desenhar_menu(ctx, &mut self.tela, &mut self.sair, &mut self.powerups_ativos);
             }
             Tela::Jogo(jogo) => {
                 egui::TopBottomPanel::bottom("game_controls")
@@ -109,7 +111,12 @@ fn main() -> eframe::Result<()> {
     )
 }
 
-fn desenhar_menu(ctx: &egui::Context, tela: &mut Tela, sair: &mut bool) {
+fn desenhar_menu(
+    ctx: &egui::Context,
+    tela: &mut Tela,
+    sair: &mut bool,
+    powerups_ativos: &mut [bool; 7],
+) {
     widgets::adw_application_window(ctx, |ui| {
         widgets::adw_header_bar(
             ui,
@@ -143,8 +150,41 @@ fn desenhar_menu(ctx: &egui::Context, tela: &mut Tela, sair: &mut bool) {
                 ui.add_space(24.0);
 
                 if widgets::gtk_button_suggested(ui, "Jogar Impact!").clicked() {
-                    *tela = Tela::Jogo(ImpactGame::novo());
+                    let selecionados = [
+                        TipoPowerUp::Multibola,
+                        TipoPowerUp::RaqueteLarga,
+                        TipoPowerUp::VelocidadeLenta,
+                        TipoPowerUp::VidaExtra,
+                        TipoPowerUp::BolaDestruidora,
+                        TipoPowerUp::Canhao,
+                        TipoPowerUp::RaquetePequena,
+                    ]
+                    .into_iter()
+                    .zip(powerups_ativos.iter())
+                    .filter_map(|(tipo, ativo)| if *ativo { Some(tipo) } else { None })
+                    .collect();
+                    *tela = Tela::Jogo(ImpactGame::novo(selecionados));
                 }
+                ui.add_space(16.0);
+                ui.label(
+                    egui::RichText::new("Power-ups disponíveis")
+                        .strong()
+                        .size(15.0),
+                );
+                ui.label(
+                    egui::RichText::new("Selecciona as cápsulas que podem aparecer durante o jogo.")
+                        .size(12.0)
+                        .color(egui::Color32::from_rgb(0x9A, 0x99, 0x9E)),
+                );
+                ui.horizontal_wrapped(|ui| {
+                    ui.checkbox(&mut powerups_ativos[0], "Multibola (M)");
+                    ui.checkbox(&mut powerups_ativos[1], "Raquete larga (A)");
+                    ui.checkbox(&mut powerups_ativos[2], "Velocidade lenta (S)");
+                    ui.checkbox(&mut powerups_ativos[3], "Vida extra (V)");
+                    ui.checkbox(&mut powerups_ativos[4], "Bola destruidora (D)");
+                    ui.checkbox(&mut powerups_ativos[5], "Canhão (C)");
+                    ui.checkbox(&mut powerups_ativos[6], "Raquete pequena (R)");
+                });
                 ui.add_space(12.0);
                 if widgets::gtk_button_flat(ui, "Editor de níveis").clicked() {
                     widgets::adw_toast(ctx, "Editor de níveis ainda não implementado");
