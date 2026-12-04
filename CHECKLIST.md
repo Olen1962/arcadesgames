@@ -157,7 +157,8 @@ A biblioteca será considerada numa versão utilizável quando:
 - [x] Criar aplicação de demonstração sem importar módulos do Arcade-Games.
 - [x] Demonstrar componentes e configuração visual reutilizáveis.
 - [x] Documentar execução e incorporação noutros projectos.
-- [ ] Confirmar `cargo check` / `cargo run` no FreeBSD.
+- [x] Confirmar `cargo check` / `cargo run` no FreeBSD, com execução visual confirmada pelo utilizador.
 - [ ] Confirmar compilação optimizada com `cargo build --release`.
+- [ ] Investigar a linha vertical intermitente observada junto ao limite direito da área de conteúdo.
 
 **Nota:** a criação dos ficheiros no repositório não constitui, por si só, validação de compilação. Os pontos de teste permanecem pendentes até confirmação no sistema de destino.
