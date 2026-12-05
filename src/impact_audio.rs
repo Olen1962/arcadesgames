@@ -63,7 +63,12 @@ impl ImpactAudio {
 
     /// Impacto da bola num tijolo.
     pub fn bip_colisao_tijolo(&self) {
-        self.efeito("mixkit-electro-hit-3203.wav", 150);
+        if self.efeitos.contains_key("mixkit-electro-hit-3203.wav") {
+            self.efeito("mixkit-electro-hit-3203.wav", 150);
+        } else {
+            // Alternativa sintetizada quando o WAV não está disponível.
+            self.beeper.bip(185.0, 0.055, 0.38);
+        }
     }
 
     /// Impacto da bola na raquete.
