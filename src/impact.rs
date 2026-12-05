@@ -210,7 +210,7 @@ impl ImpactGame {
             }
             TipoPowerUp::Ima => { self.ativar_poder(TipoPowerUp::Ima); }
             TipoPowerUp::Torch => self.ativar_poder(TipoPowerUp::Torch),
-            TipoPowerUp::Laser => self.ativar_poder(TipoPowerUp::Canhao),
+            TipoPowerUp::Laser => self.ativar_poder(TipoPowerUp::Laser),
             TipoPowerUp::SmartBomb => {
                 for inimigo in self.inimigos.items.iter_mut() { inimigo.ativo = false; }
                 self.ativar_poder(TipoPowerUp::SmartBomb);
@@ -325,7 +325,7 @@ impl ImpactGame {
             return;
         }
 
-        let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
+        let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao) || self.tem_poder(TipoPowerUp::Laser);
         let torch_ativo = self.tem_poder(TipoPowerUp::Torch);
         let bola_destruidora_ativa = self.tem_poder(TipoPowerUp::BolaDestruidora)
             || self.tem_poder(TipoPowerUp::ForceField);
