@@ -913,7 +913,7 @@ impl ImpactGame {
             egui::Color32::from_rgb(0x9A, 0x99, 0x9E),
         );
 
-        for (idx, (tipo, _icone, nome)) in graus.iter().enumerate() {
+        for (idx, (tipo, icone, nome)) in graus.iter().enumerate() {
             let grau = idx as u32 + 1;
             let disponivel = self.tokens >= grau && self.powerup_habilitado(*tipo);
             let y = painel_topo + idx as f32 * 48.0;
