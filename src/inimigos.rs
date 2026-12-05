@@ -73,15 +73,8 @@ impl Inimigo {
     }
 
     fn atualizar_corpo_espacial(&mut self, dt: f32) {
-        // Flutuação irregular: muda direção periodicamente
-        if self.timer > 1.5 {
-            self.timer = 0.0;
-            // Mudança aleatória de direção Y baseada no timer
-            self.vel.y = (self.timer.sin() * 60.0) + 20.0;
-            // Pequena variação na X
-            self.vel.x += self.timer.cos() * 30.0 - 15.0;
-            self.vel.x = self.vel.x.clamp(-80.0, 80.0);
-        }
+        // Oscilação vertical contínua; o movimento horizontal ressalta nas paredes.
+        self.vel.y = (self.timer * 2.0).sin() * 60.0;
         self.pos += self.vel * dt;
     }
 
