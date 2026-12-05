@@ -24,10 +24,28 @@ pub struct Bricks {
 
 impl Bricks {
     pub fn novo_nivel_1() -> Self {
+        Self::novo_nivel(1)
+    }
+
+    pub fn novo_nivel(nivel: i32) -> Self {
         let mut bricks = Vec::with_capacity(TIJOLOS_LINHAS * TIJOLOS_COLUNAS);
+        let nivel = nivel.max(1);
 
         for row in 0..TIJOLOS_LINHAS {
             for col in 0..TIJOLOS_COLUNAS {
+                let presente = match (nivel - 1) % 4 {
+                    0 => true,
+                    1 => (row + col) % 5 != 0,
+                    2 => row % 2 == 0 || (col + row) % 3 == 0,
+                    _ => {
+                        let centro = (TIJOLOS_COLUNAS as i32 - 1) / 2;
+                        (col as i32 - centro).abs() <= (row as i32 + 2)
+                    }
+                };
+                if !presente {
+                    continue;
+                }
+
                 let x = MARGEM_ESQUERDA + col as f32 * (TIJOLOS_LARGURA + TIJOLOS_ESPACO);
                 let y = MARGEM_TOPO + 34.0 + row as f32 * (TIJOLOS_ALTURA + TIJOLOS_ESPACO);
                 let rect = egui::Rect::from_min_size(
@@ -35,12 +53,18 @@ impl Bricks {
                     egui::Vec2::new(TIJOLOS_LARGURA, TIJOLOS_ALTURA),
                 );
 
-                // O nível inicial não contém obstáculos indestrutíveis.
-                // Mantemos os restantes tipos para variar a resistência e a pontuação.
-                let tipo = match (row, col) {
-                    (r, _) if r % 3 == 0 => TipoTijolo::Duplo,
-                    (r, c) if (r + c) % 4 == 0 => TipoTijolo::Especial,
-                    _ => TipoTijolo::Normal,
+                let tipo = if nivel == 1 {
+                    match (row, col) {
+                        (r, _) if r % 3 == 0 => TipoTijolo::Duplo,
+                        (r, c) if (r + c) % 4 == 0 => TipoTijolo::Especial,
+                        _ => TipoTijolo::Normal,
+                    }
+                } else if (row + col + nivel as usize) % (4usize.saturating_sub((nivel as usize / 3).min(2))) == 0 {
+                    TipoTijolo::Duplo
+                } else if (row * 2 + col + nivel as usize) % 7 == 0 {
+                    TipoTijolo::Especial
+                } else {
+                    TipoTijolo::Normal
                 };
 
                 let (vida, cor_base) = match tipo {
@@ -50,13 +74,7 @@ impl Bricks {
                     TipoTijolo::Especial => (1, cores().tijolo_especial),
                 };
 
-                bricks.push(Brick {
-                    rect,
-                    vida,
-                    tipo,
-                    visivel: true,
-                    cor_base,
-                });
+                bricks.push(Brick { rect, vida, tipo, visivel: true, cor_base });
             }
         }
 
