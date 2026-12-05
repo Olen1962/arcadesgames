@@ -25,6 +25,8 @@ pub struct Inimigo {
     pub ativo: bool,
     pub timer: f32,
     pub estado: EstadoMovimento,
+    forma: usize,
+    cor: egui::Color32,
 }
 
 impl Inimigo {
@@ -35,6 +37,21 @@ impl Inimigo {
             TipoInimigo::Bomba => EstadoMovimento::Flutuar,
         };
 
+        let chave = (pos.x.to_bits() ^ pos.y.to_bits().rotate_left(13) ^ (tipo as u32).wrapping_mul(0x9E3779B9)).max(1);
+        let mut aleatorio = chave;
+        aleatorio ^= aleatorio << 13;
+        aleatorio ^= aleatorio >> 17;
+        aleatorio ^= aleatorio << 5;
+        let forma = (aleatorio as usize) % 7;
+        let cor = match aleatorio % 6 {
+            0 => egui::Color32::from_rgb(70, 220, 255),
+            1 => egui::Color32::from_rgb(190, 100, 255),
+            2 => egui::Color32::from_rgb(80, 255, 170),
+            3 => egui::Color32::from_rgb(255, 100, 180),
+            4 => egui::Color32::from_rgb(255, 190, 70),
+            _ => egui::Color32::from_rgb(120, 150, 255),
+        };
+
         Self {
             pos,
             vel: egui::Vec2::new(velocidade_base, 20.0),
@@ -43,6 +60,8 @@ impl Inimigo {
             ativo: true,
             timer: 0.0,
             estado,
+            forma,
+            cor,
         }
     }
 
@@ -125,56 +144,34 @@ impl Inimigo {
         }
     }
 
-    pub fn desenhar(&self, painter: &egui::Painter, offset: egui::Pos2, cores: &Cores) {
-        if !self.ativo {
-            return;
-        }
-
+    pub fn desenhar(&self, painter: &egui::Painter, offset: egui::Pos2, _cores: &Cores) {
+        if !self.ativo { return; }
         let centro = offset + self.pos.to_vec2();
-        let cor = match self.tipo {
-            TipoInimigo::CorpoEspacial => cores.inimigo_corpo_espacial,
-            TipoInimigo::Alien => cores.inimigo_alien,
-            TipoInimigo::Bomba => cores.inimigo_bomba,
-        };
-
-        // Sombra
-        let sombra = centro + egui::Vec2::new(1.0, 1.0);
-        painter.circle_filled(sombra, self.raio, egui::Color32::from_rgba_unmultiplied(0, 0, 0, 80));
-
-        // Corpo
-        painter.circle_filled(centro, self.raio, cor);
-        painter.circle_stroke(
-            centro,
-            self.raio,
-            egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
-        );
-
-        // Indicador visual por tipo
-        match self.tipo {
-            TipoInimigo::Bomba => {
-                // Linha de contagem (fusível) na bomba
-                let fuselagem = centro + egui::Vec2::new(0.0, -self.raio - 2.0);
-                painter.line_segment(
-                    [centro, fuselagem],
-                    egui::Stroke::new(1.0_f32, egui::Color32::YELLOW),
-                );
-            }
-            TipoInimigo::Alien => {
-                // Dois "olhos" no alien
-                let olho_esq = centro + egui::Vec2::new(-4.0, -2.0);
-                let olho_dir = centro + egui::Vec2::new(4.0, -2.0);
-                painter.circle_filled(olho_esq, 2.0, egui::Color32::BLACK);
-                painter.circle_filled(olho_dir, 2.0, egui::Color32::BLACK);
-            }
-            TipoInimigo::CorpoEspacial => {
-                // Anel externo para corpo espacial
-                painter.circle_stroke(
-                    centro,
-                    self.raio + 3.0,
-                    egui::Stroke::new(1.0_f32, cores.inimigo_corpo_espacial.linear_multiply(0.5)),
-                );
-            }
+        let pulso = (self.timer * 3.2).sin() * 0.12 + 0.88;
+        let raio = self.raio * pulso;
+        let lados = [5usize, 6, 7, 8, 9, 10, 12][self.forma];
+        let rotacao = self.timer * (0.35 + self.forma as f32 * 0.07);
+        let mut pontos = Vec::with_capacity(lados);
+        for i in 0..lados {
+            let angulo = rotacao + std::f32::consts::TAU * i as f32 / lados as f32;
+            let deformacao = if i % 2 == 0 { 1.0 } else { 0.76 + self.forma as f32 * 0.015 };
+            pontos.push(centro + egui::Vec2::angled(angulo) * raio * deformacao);
         }
+        // Halo em camadas para dar profundidade e aspecto espectral.
+        for (expansao, alpha) in [(7.0, 18), (4.0, 30), (2.0, 48)] {
+            let halo = egui::Stroke::new(expansao, egui::Color32::from_rgba_unmultiplied(
+                self.cor.r(), self.cor.g(), self.cor.b(), alpha,
+            ));
+            for i in 0..lados { painter.line_segment([pontos[i], pontos[(i + 1) % lados]], halo); }
+        }
+        let contorno = egui::Stroke::new(1.8, egui::Color32::from_rgba_unmultiplied(
+            self.cor.r(), self.cor.g(), self.cor.b(), 220,
+        ));
+        for i in 0..lados { painter.line_segment([pontos[i], pontos[(i + 1) % lados]], contorno); }
+        painter.circle_filled(centro, raio * 0.22, egui::Color32::from_rgba_unmultiplied(220, 245, 255, 85));
+        painter.circle_stroke(centro, raio * 0.48, egui::Stroke::new(1.0,
+            egui::Color32::from_rgba_unmultiplied(self.cor.r(), self.cor.g(), self.cor.b(), 125),
+        ));
     }
 
     pub fn colide_com_raquete(&self, paddle: &Paddle) -> bool {
