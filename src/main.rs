@@ -155,14 +155,15 @@ fn desenhar_menu(
 
                 if widgets::gtk_button_suggested(ui, "Jogar Impact!").clicked() {
                     let selecionados = [
+                        TipoPowerUp::VelocidadeLenta,
+                        TipoPowerUp::Ima,
                         TipoPowerUp::Multibola,
                         TipoPowerUp::RaqueteLarga,
-                        TipoPowerUp::VelocidadeLenta,
-                        TipoPowerUp::VidaExtra,
-                        TipoPowerUp::BolaDestruidora,
-                        TipoPowerUp::Canhao,
-                        TipoPowerUp::RaquetePequena,
-                        TipoPowerUp::Ima,
+                        TipoPowerUp::Torch,
+                        TipoPowerUp::Laser,
+                        TipoPowerUp::SmartBomb,
+                        TipoPowerUp::Missile,
+                        TipoPowerUp::ForceField,
                     ]
                     .into_iter()
                     .zip(powerups_ativos.iter())
