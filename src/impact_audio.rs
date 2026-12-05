@@ -51,6 +51,11 @@ impl ImpactAudio {
         }
     }
 
+    /// Interrompe os efeitos anteriores na transição de nível.
+    pub fn parar_todos(&self) {
+        self.beeper.parar_todos();
+    }
+
     /// Disparo / lançamento da bola.
     pub fn bip_lancar_bola(&self) {
         self.efeito("mixkit-space-deploy-whizz-3003.wav", 420);
