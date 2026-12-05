@@ -326,6 +326,7 @@ impl ImpactGame {
         }
 
         let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
+        let torch_ativo = self.tem_poder(TipoPowerUp::Torch);
         let bola_destruidora_ativa = self.tem_poder(TipoPowerUp::BolaDestruidora)
             || self.tem_poder(TipoPowerUp::ForceField);
         let ima_ativo = self.tem_poder(TipoPowerUp::Ima);
@@ -368,7 +369,7 @@ impl ImpactGame {
                 continue;
             }
             for (t_idx, tijolo) in self.tijolos.bricks.iter().enumerate() {
-                if !tijolo.visivel {
+                if !tijolo.visivel || (tijolo.oculto && !torch_ativo) {
                     continue;
                 }
                 if colisao_circulo_ret(projetil.pos, projetil.raio, tijolo.rect) {
@@ -495,7 +496,7 @@ impl ImpactGame {
                 // Colisão bola vs tijolos
                 let mut tijolo_hit: Option<usize> = None;
                 for (ti, tijolo) in self.tijolos.bricks.iter().enumerate() {
-                    if !tijolo.visivel {
+                    if !tijolo.visivel || (tijolo.oculto && !torch_ativo) {
                         continue;
                     }
                     if colisao_circulo_ret(self.bolas[bi].pos, raio, tijolo.rect) {
@@ -949,7 +950,7 @@ impl ImpactGame {
         }
 
         // Tijolos
-        self.tijolos.desenhar(&painter, campo_min, cores);
+        self.tijolos.desenhar(&painter, campo_min, cores, self.tem_poder(TipoPowerUp::Torch));
 
         // Inimigos
         self.inimigos.desenhar_todos(&painter, campo_min, cores);
