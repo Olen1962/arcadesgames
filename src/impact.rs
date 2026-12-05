@@ -581,7 +581,8 @@ impl ImpactGame {
                         self.bolas[bi].vel = egui::Vec2::angled(angulo) * velocidade;
                         // Evitar trajectórias quase horizontais que tornam a partida interminável.
                         if self.bolas[bi].vel.y.abs() < velocidade * 0.28 {
-                            self.bolas[bi].vel.y = self.bolas[bi].vel.y.signum().max(0.0).copysign(velocidade * 0.28);
+                            let sinal_y = if self.bolas[bi].vel.y < 0.0 { -1.0 } else { 1.0 };
+                            self.bolas[bi].vel.y = velocidade * 0.28 * sinal_y;
                         }
                     }
                     self.pontuacao += 15;
