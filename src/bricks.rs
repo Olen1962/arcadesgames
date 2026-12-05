@@ -9,6 +9,7 @@ pub struct Brick {
     pub vida: i32,
     pub tipo: TipoTijolo,
     pub visivel: bool,
+    pub oculto: bool,
     pub cor_base: egui::Color32,
 }
 
@@ -74,16 +75,17 @@ impl Bricks {
                     TipoTijolo::Especial => (1, cores().tijolo_especial),
                 };
 
-                bricks.push(Brick { rect, vida, tipo, visivel: true, cor_base });
+                let oculto = nivel >= 5 && (row * TIJOLOS_COLUNAS + col) % 11 == 0;
+                bricks.push(Brick { rect, vida, tipo, visivel: true, oculto, cor_base });
             }
         }
 
         Self { bricks }
     }
 
-    pub fn desenhar(&self, painter: &egui::Painter, cursor: egui::Pos2, cores: &Cores) {
+    pub fn desenhar(&self, painter: &egui::Painter, cursor: egui::Pos2, cores: &Cores, torch_ativo: bool) {
         for b in self.bricks.iter() {
-            if !b.visivel {
+            if !b.visivel || (b.oculto && !torch_ativo) {
                 continue;
             }
 
