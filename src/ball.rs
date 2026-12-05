@@ -12,6 +12,7 @@ pub struct Ball {
     pub velocidade: f32,
     pub ativa: bool,
     pub presa_raquete: bool,
+    pub offset_ima: f32,
 }
 
 impl Ball {
@@ -23,6 +24,7 @@ impl Ball {
             velocidade: BOLA_VELOCIDADE_BASE,
             ativa: false,
             presa_raquete: true,
+            offset_ima: 0.0,
         }
     }
 
