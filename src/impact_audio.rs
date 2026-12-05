@@ -1,26 +1,54 @@
 //! Efeitos sonoros do jogo Impact!, com ficheiros WAV externos em assets/.
 
 use crate::audio::Beeper;
+use std::collections::HashMap;
 use std::time::Duration;
 
 const VOLUME: f32 = 0.65;
 
+const FICHEIROS: [&str; 6] = [
+    "mixkit-space-deploy-whizz-3003.wav",
+    "mixkit-electro-hit-3203.wav",
+    "mixkit-space-shot-whoosh-3001.wav",
+    "mixkit-space-coin-win-notification-271.wav",
+    "mixkit-arcade-space-shooter-dead-notification-272.wav",
+    "mixkit-arcade-fast-game-over-233.wav",
+];
+
+type Amostras = (u16, u32, Vec<f32>);
+
 pub struct ImpactAudio {
     beeper: Beeper,
+    efeitos: HashMap<&'static str, Amostras>,
 }
 
 impl ImpactAudio {
     pub fn novo() -> Self {
-        Self { beeper: Beeper::novo() }
+        let efeitos = FICHEIROS
+            .iter()
+            .filter_map(|nome| {
+                let caminho = format!("assets/{}", nome);
+                Beeper::carregar_ficheiro(&caminho)
+                    .map(|amostras| (*nome, amostras))
+            })
+            .collect();
+
+        Self {
+            beeper: Beeper::novo(),
+            efeitos,
+        }
     }
 
     fn efeito(&self, ficheiro: &str, max_ms: u64) {
-        let caminho = format!("assets/{}", ficheiro);
-        self.beeper.tocar_ficheiro(
-            &caminho,
-            VOLUME,
-            Some(Duration::from_millis(max_ms)),
-        );
+        if let Some((canais, taxa, amostras)) = self.efeitos.get(ficheiro) {
+            self.beeper.tocar_amostras(
+                *canais,
+                *taxa,
+                amostras,
+                VOLUME,
+                Duration::from_millis(max_ms),
+            );
+        }
     }
 
     /// Disparo / lançamento da bola.
