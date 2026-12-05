@@ -66,6 +66,15 @@ impl Beeper {
         }
     }
 
+    /// Interrompe imediatamente o efeito actual e limpa a fila de reprodução.
+    pub fn parar_todos(&self) {
+        if let Some(sink) = &self.sink {
+            if let Ok(sink) = sink.lock() {
+                sink.clear();
+            }
+        }
+    }
+
     /// Toca um bip de frequência e duração dadas (não bloqueante).
     pub fn bip(&self, frequencia: f32, duracao_segundos: f32, volume: f32) {
         if !self.ativo { return; }
