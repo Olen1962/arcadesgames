@@ -101,7 +101,7 @@ impl ImpactGame {
             nivel: 1,
             paddle: Paddle::novo(),
             bolas,
-            tijolos: Bricks::novo_nivel_1(),
+            tijolos: Bricks::novo_nivel(1),
             power_ups: PowerUps::novo(),
             inimigos: Inimigos::novo_nivel_1(1),
             projeteis: Vec::new(),
@@ -626,7 +626,7 @@ impl ImpactGame {
         // ---------- NÍVEL COMPLETO ----------
         if self.tijolos.todos_destruidos_ou_indestrutiveis() {
             self.nivel += 1;
-            self.tijolos = Bricks::novo_nivel_1();
+            self.tijolos = Bricks::novo_nivel(self.nivel);
             self.inimigos = Inimigos::novo_nivel_1(self.nivel);
             self.bolas = vec![Ball::novo()];
             // Cada nível começa sem os poderes do nível anterior.
@@ -634,6 +634,7 @@ impl ImpactGame {
             self.paddle.set_largura(RAQUETE_LARGURA_BASE);
             self.projeteis.clear();
             self.tempo_ultimo_disparo = 0.0;
+            self.audio.parar_todos();
             self.audio.bip_nivel_completo();
             self.aguarda_continuar = true;
         }
