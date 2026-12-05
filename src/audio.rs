@@ -30,22 +30,32 @@ impl Beeper {
         Self { _stream: Some(stream), sink, ativo }
     }
 
-    /// Reproduz um ficheiro de áudio da pasta assets.
-    /// Se o ficheiro não existir ou não puder ser descodificado, ignora-o.
-    pub fn tocar_ficheiro(&self, caminho: &str, volume: f32, duracao_maxima: Option<Duration>) {
-        if !self.ativo { return; }
-        let ficheiro = match File::open(caminho) {
-            Ok(f) => f,
-            Err(_) => return,
-        };
-        let fonte = match Decoder::new(BufReader::new(ficheiro)) {
-            Ok(f) => f,
-            Err(_) => return,
-        };
-        let fonte = match duracao_maxima {
-            Some(duracao) => fonte.take_duration(duracao),
-            None => fonte.take_duration(Duration::from_secs(30)),
-        }.amplify(volume);
+    /// Descodifica um ficheiro uma única vez, para manter as amostras em memória.
+    pub fn carregar_ficheiro(caminho: &str) -> Option<(u16, u32, Vec<f32>)> {
+        let ficheiro = File::open(caminho).ok()?;
+        let fonte = Decoder::new(BufReader::new(ficheiro)).ok()?;
+        let canais = fonte.channels();
+        let taxa = fonte.sample_rate();
+        let amostras = fonte.convert_samples::<f32>().collect();
+        Some((canais, taxa, amostras))
+    }
+
+    /// Reproduz amostras já descodificadas, sem acesso ao disco.
+    pub fn tocar_amostras(
+        &self,
+        canais: u16,
+        taxa: u32,
+        amostras: &[f32],
+        volume: f32,
+        duracao_maxima: Duration,
+    ) {
+        if !self.ativo || amostras.is_empty() {
+            return;
+        }
+
+        let fonte = rodio::buffer::SamplesBuffer::new(canais, taxa, amostras.to_vec())
+            .take_duration(duracao_maxima)
+            .amplify(volume);
 
         if let Some(sink) = &self.sink {
             if let Ok(sink) = sink.lock() {
