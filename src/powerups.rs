@@ -53,28 +53,37 @@ impl PowerUp {
         }
 
         let centro = offset + self.pos.to_vec2();
-        let lado = self.raio * 2.0;
-        let rect = egui::Rect::from_center_size(centro, egui::Vec2::splat(lado));
-        let sombra = rect.translate(egui::Vec2::new(1.5, 2.0));
+        let tempo = painter.ctx().input(|i| i.time);
+        let ciclo = (tempo / 0.24) as u64;
+        let formas = [3usize, 4, 5, 6, 7, 8];
+        let indice = (ciclo
+            .wrapping_add((self.pos.x as u64).wrapping_mul(17))
+            .wrapping_add((self.pos.y as u64).wrapping_mul(31)) as usize)
+            % formas.len();
+        let lados = formas[indice];
+        let rotacao = tempo as f32 * 1.7 + self.pos.x * 0.013;
+        let raio = self.raio * 1.25;
+        let pontos: Vec<egui::Pos2> = (0..lados)
+            .map(|i| {
+                let angulo = rotacao
+                    + std::f32::consts::TAU * i as f32 / lados as f32;
+                centro + egui::Vec2::new(angulo.cos(), angulo.sin()) * raio
+            })
+            .collect();
 
-        painter.rect_filled(
-            sombra,
-            2.0,
-            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 130),
-        );
-        painter.rect_filled(rect, 2.0, self.cor.linear_multiply(0.72));
-        painter.rect_stroke(
-            rect,
-            2.0,
-            egui::Stroke::new(1.5, self.cor),
-            egui::StrokeKind::Inside,
-        );
-        painter.text(
-            rect.center(),
-            egui::Align2::CENTER_CENTER,
-            self.letra.to_string(),
-            egui::FontId::new(self.raio * 1.35, egui::FontFamily::Monospace),
-            egui::Color32::WHITE,
+        let brilho = self.cor;
+        let stroke = egui::Stroke::new(2.2, brilho);
+        for i in 0..pontos.len() {
+            painter.line_segment(
+                [pontos[i], pontos[(i + 1) % pontos.len()]],
+                stroke,
+            );
+        }
+        // Pequeno brilho central, sem fundo nem preenchimento.
+        painter.circle_stroke(
+            centro,
+            self.raio * 0.22,
+            egui::Stroke::new(1.0, brilho.linear_multiply(0.75)),
         );
     }
 
