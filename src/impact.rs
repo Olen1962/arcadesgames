@@ -568,10 +568,22 @@ impl ImpactGame {
                 }
             }
 
-            // Colisão bola vs inimigos
+            // Colisão bola vs inimigos: cada contacto aplica um desvio imprevisível.
             for inimigo in self.inimigos.items.iter_mut() {
                 if inimigo.ativo && inimigo.colide_com_bola(&self.bolas[bi]) {
-                    self.bolas[bi].vel.y *= -1.0;
+                    if !bola_destruidora_ativa {
+                        let chave = inimigo.pos.x.to_bits()
+                            ^ inimigo.pos.y.to_bits().rotate_left(11)
+                            ^ (bi as u32).wrapping_mul(0x85EBCA6B);
+                        let fracao = (chave % 10000) as f32 / 10000.0;
+                        let angulo = fracao * std::f32::consts::TAU;
+                        let velocidade = self.bolas[bi].vel.length().max(BOLA_VELOCIDADE_BASE * 0.65);
+                        self.bolas[bi].vel = egui::Vec2::angled(angulo) * velocidade;
+                        // Evitar trajectórias quase horizontais que tornam a partida interminável.
+                        if self.bolas[bi].vel.y.abs() < velocidade * 0.28 {
+                            self.bolas[bi].vel.y = self.bolas[bi].vel.y.signum().max(0.0).copysign(velocidade * 0.28);
+                        }
+                    }
                     self.pontuacao += 15;
                     inimigo.ativo = false;
                     self.audio.bip_colisao_tijolo();
