@@ -260,7 +260,17 @@ impl ImpactGame {
         // Depois de destruir os tijolos, deixar as cápsulas que já caíam
         // sair completamente do campo antes de preparar o nível seguinte.
         if self.aguarda_limpeza_nivel {
+            self.paddle.atualizar(ctx, dt);
             self.power_ups.atualizar_todos(dt);
+
+            while let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
+                self.pontuacao += 50;
+                if self.powerup_habilitado(tipo) {
+                    self.aplicar_power_up(tipo);
+                }
+                self.audio.bip_powerup();
+            }
+
             self.power_ups.limpar_fora_ecra();
 
             if self.power_ups.items.is_empty() {
@@ -433,6 +443,11 @@ impl ImpactGame {
                         self.bolas[bi].presa_raquete = true;
                         self.bolas[bi].ativa = false;
                         self.bolas[bi].vel = egui::Vec2::ZERO;
+                        self.bolas[bi].offset_ima =
+                            (pos_x - self.paddle.center_x()).clamp(
+                                -self.paddle.largura_atual() * 0.5 + raio,
+                                self.paddle.largura_atual() * 0.5 - raio,
+                            );
                         self.bolas[bi].pos.y = paddle_top - raio - 1.0;
                     } else {
                         let relativo = (pos_x - self.paddle.center_x()) / (self.paddle.largura_atual() * 0.5);
@@ -535,8 +550,26 @@ impl ImpactGame {
         // Processar bolas presas na raquete (fora do loop acima para evitar borrow)
         for bi in 0..self.bolas.len() {
             if self.bolas[bi].presa_raquete {
-                // A bola acompanha sempre o centro da nave enquanto está presa pelo íman.
-                self.bolas[bi].pos.x = self.paddle.center_x();
+                // Com o íman, as setas CIMA/BAIXO deslocam a bola sobre a nave
+                // para escolher o ângulo de lançamento.
+                if ima_ativo {
+                    let direcao = if input.key_down(egui::Key::ArrowUp) {
+                        1.0
+                    } else if input.key_down(egui::Key::ArrowDown) {
+                        -1.0
+                    } else {
+                        0.0
+                    };
+                    let limite = (self.paddle.largura_atual() * 0.5
+                        - self.bolas[bi].raio).max(0.0);
+                    self.bolas[bi].offset_ima = (self.bolas[bi].offset_ima
+                        + direcao * RAQUETE_VELOCIDADE * dt * 0.65)
+                        .clamp(-limite, limite);
+                } else {
+                    self.bolas[bi].offset_ima = 0.0;
+                }
+                self.bolas[bi].pos.x =
+                    self.paddle.center_x() + self.bolas[bi].offset_ima;
                 self.bolas[bi].pos.y =
                     self.paddle.top() - self.bolas[bi].raio - 1.0;
 
