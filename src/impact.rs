@@ -77,6 +77,7 @@ pub struct ImpactGame {
     pub bolas: Vec<Ball>,
     pub tijolos: Bricks,
     pub power_ups: PowerUps,
+    pub tokens: u32,
     pub inimigos: Inimigos,
     projeteis: Vec<Projetil>,
     pub audio: ImpactAudio,
@@ -104,6 +105,7 @@ impl ImpactGame {
             bolas,
             tijolos: Bricks::novo_nivel(1),
             power_ups: PowerUps::novo(),
+            tokens: 0,
             inimigos: Inimigos::novo_nivel_1(1),
             projeteis: Vec::new(),
             audio: ImpactAudio::novo(),
@@ -139,15 +141,10 @@ impl ImpactGame {
     }
 
     fn tipo_powerup_aleatorio(&mut self) -> TipoPowerUp {
-        const TIPOS: [TipoPowerUp; 8] = [
-            TipoPowerUp::Multibola,
-            TipoPowerUp::RaqueteLarga,
-            TipoPowerUp::VelocidadeLenta,
-            TipoPowerUp::VidaExtra,
-            TipoPowerUp::BolaDestruidora,
-            TipoPowerUp::Canhao,
-            TipoPowerUp::RaquetePequena,
-            TipoPowerUp::Ima,
+        const TIPOS: [TipoPowerUp; 9] = [
+            TipoPowerUp::VelocidadeLenta, TipoPowerUp::Ima, TipoPowerUp::Multibola,
+            TipoPowerUp::RaqueteLarga, TipoPowerUp::Torch, TipoPowerUp::Laser,
+            TipoPowerUp::SmartBomb, TipoPowerUp::Missile, TipoPowerUp::ForceField,
         ];
         let indice = ((self.random_float() * TIPOS.len() as f32) as usize)
             .min(TIPOS.len() - 1);
@@ -211,10 +208,41 @@ impl ImpactGame {
                 self.paddle.set_largura(self.paddle.largura_base * 0.6);
                 self.ativar_poder(TipoPowerUp::RaquetePequena);
             }
-            TipoPowerUp::Ima => {
-                self.ativar_poder(TipoPowerUp::Ima);
+            TipoPowerUp::Ima => { self.ativar_poder(TipoPowerUp::Ima); }
+            TipoPowerUp::Torch => self.ativar_poder(TipoPowerUp::Torch),
+            TipoPowerUp::Laser => self.ativar_poder(TipoPowerUp::Canhao),
+            TipoPowerUp::SmartBomb => {
+                for inimigo in self.inimigos.items.iter_mut() { inimigo.ativo = false; }
+                self.ativar_poder(TipoPowerUp::SmartBomb);
+            }
+            TipoPowerUp::Missile => {
+                let y = self.paddle.top() + 2.0;
+                for deslocamento in [-24.0, 0.0, 24.0] {
+                    self.projeteis.push(Projetil::novo(egui::Pos2::new(self.paddle.center_x() + deslocamento, y)));
+                }
+                self.ativar_poder(TipoPowerUp::Missile);
+            }
+            TipoPowerUp::ForceField => {
+                for bola in self.bolas.iter_mut() { bola.raio = BOLA_RAIO * 1.75; }
+                self.ativar_poder(TipoPowerUp::ForceField);
             }
         }
+    }
+
+    fn usar_grau(&mut self, grau: usize) {
+        let custo = grau as u32;
+        if grau == 0 || grau > 9 || self.tokens < custo { return; }
+        let tipo = match grau {
+            1 => TipoPowerUp::VelocidadeLenta, 2 => TipoPowerUp::Ima,
+            3 => TipoPowerUp::Multibola, 4 => TipoPowerUp::RaqueteLarga,
+            5 => TipoPowerUp::Torch, 6 => TipoPowerUp::Laser,
+            7 => TipoPowerUp::SmartBomb, 8 => TipoPowerUp::Missile,
+            9 => TipoPowerUp::ForceField, _ => return,
+        };
+        if !self.powerup_habilitado(tipo) { return; }
+        self.tokens -= custo;
+        self.aplicar_power_up(tipo);
+        self.audio.bip_powerup();
     }
 
     pub fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -241,6 +269,11 @@ impl ImpactGame {
         if input.key_pressed(egui::Key::P) {
             self.pausado = !self.pausado;
         }
+        for (grau, tecla) in [
+            (1, egui::Key::Num1), (2, egui::Key::Num2), (3, egui::Key::Num3),
+            (4, egui::Key::Num4), (5, egui::Key::Num5), (6, egui::Key::Num6),
+            (7, egui::Key::Num7), (8, egui::Key::Num8), (9, egui::Key::Num9),
+        ] { if input.key_pressed(tecla) { self.usar_grau(grau); } }
 
          if self.tempo_ultimo_disparo > 0.0 {
             self.tempo_ultimo_disparo = (self.tempo_ultimo_disparo - dt).max(0.0);
@@ -263,11 +296,9 @@ impl ImpactGame {
             self.paddle.atualizar(ctx, dt);
             self.power_ups.atualizar_todos(dt);
 
-            while let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
+            while self.power_ups.verificar_apanha_todos(&self.paddle).is_some() {
+                self.tokens = self.tokens.saturating_add(1);
                 self.pontuacao += 50;
-                if self.powerup_habilitado(tipo) {
-                    self.aplicar_power_up(tipo);
-                }
                 self.audio.bip_powerup();
             }
 
@@ -295,7 +326,8 @@ impl ImpactGame {
         }
 
         let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
-        let bola_destruidora_ativa = self.tem_poder(TipoPowerUp::BolaDestruidora);
+        let bola_destruidora_ativa = self.tem_poder(TipoPowerUp::BolaDestruidora)
+            || self.tem_poder(TipoPowerUp::ForceField);
         let ima_ativo = self.tem_poder(TipoPowerUp::Ima);
 
         // ---------- PADDLE ----------
@@ -673,11 +705,9 @@ impl ImpactGame {
         // ---------- POWER-UPS ----------
         self.power_ups.atualizar_todos(dt);
 
-        if let Some(tipo) = self.power_ups.verificar_apanha_todos(&self.paddle) {
+        if self.power_ups.verificar_apanha_todos(&self.paddle).is_some() {
+            self.tokens = self.tokens.saturating_add(1);
             self.pontuacao += 50;
-            if self.powerup_habilitado(tipo) {
-                self.aplicar_power_up(tipo);
-            }
             self.audio.bip_powerup();
         }
 
@@ -804,6 +834,7 @@ impl ImpactGame {
             ("PONTUAÇÃO:", self.pontuacao.to_string()),
             ("VIDAS:", self.vidas.to_string()),
             ("NÍVEL:", self.nivel.to_string()),
+            ("TOKENS:", self.tokens.to_string()),
         ];
         let cor_etiqueta = egui::Color32::from_rgb(0x00, 0xFF, 0x66);
         let cor_valor = egui::Color32::from_rgb(0xFF, 0xFF, 0x00);
@@ -865,6 +896,9 @@ impl ImpactGame {
                 TipoPowerUp::Canhao => 'C',
                 TipoPowerUp::RaquetePequena => 'R',
                 TipoPowerUp::Ima => 'I',
+                TipoPowerUp::Torch => 'T', TipoPowerUp::Laser => 'L',
+                TipoPowerUp::SmartBomb => 'B', TipoPowerUp::Missile => 'R',
+                TipoPowerUp::ForceField => 'F',
             };
             let cor = match poder.tipo {
                 TipoPowerUp::Multibola => egui::Color32::from_rgb(0xFF, 0xE4, 0x5C),
@@ -875,6 +909,11 @@ impl ImpactGame {
                 TipoPowerUp::Canhao => egui::Color32::from_rgb(0xFF, 0xD7, 0x00),
                 TipoPowerUp::RaquetePequena => egui::Color32::from_rgb(0xD5, 0x61, 0x99),
                 TipoPowerUp::Ima => egui::Color32::from_rgb(0x00, 0xD9, 0xFF),
+                TipoPowerUp::Torch => egui::Color32::YELLOW,
+                TipoPowerUp::Laser => egui::Color32::LIGHT_RED,
+                TipoPowerUp::SmartBomb => egui::Color32::from_rgb(0xFF, 0x80, 0x00),
+                TipoPowerUp::Missile => egui::Color32::from_rgb(0xFF, 0xA0, 0x30),
+                TipoPowerUp::ForceField => egui::Color32::LIGHT_BLUE,
             };
 
             let w_ind = 24.0;

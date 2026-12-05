@@ -30,6 +30,11 @@ impl PowerUp {
             TipoPowerUp::Canhao => ('C', egui::Color32::from_rgb(0xFF, 0xD7, 0x00)),
             TipoPowerUp::RaquetePequena => ('R', egui::Color32::from_rgb(0xD5, 0x61, 0x99)),
             TipoPowerUp::Ima => ('I', egui::Color32::from_rgb(0x00, 0xD9, 0xFF)),
+            TipoPowerUp::Torch => ('T', egui::Color32::YELLOW),
+            TipoPowerUp::Laser => ('L', egui::Color32::LIGHT_RED),
+            TipoPowerUp::SmartBomb => ('B', egui::Color32::from_rgb(0xFF, 0x80, 0x00)),
+            TipoPowerUp::Missile => ('R', egui::Color32::from_rgb(0xFF, 0xA0, 0x30)),
+            TipoPowerUp::ForceField => ('F', egui::Color32::LIGHT_BLUE),
         };
 
         Self {

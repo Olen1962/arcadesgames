@@ -134,6 +134,11 @@ pub enum TipoPowerUp {
     Multibola,      // M = Multiball (3 bolas)
     BolaDestruidora, // D = Bola destruidora (passa através de tijolos)
     Canhao,         // C = Canhão (disparar projéteis)
+    Torch,
+    Laser,
+    SmartBomb,
+    Missile,
+    ForceField,
 }
 
 #[derive(Clone, Copy, PartialEq)]

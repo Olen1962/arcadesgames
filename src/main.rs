@@ -24,7 +24,7 @@ struct ArcadeApp {
     tela: Tela,
     sair: bool,
     cores: Cores,
-    powerups_ativos: [bool; 8],
+    powerups_ativos: [bool; 9],
 }
 
 impl Default for ArcadeApp {
@@ -33,7 +33,7 @@ impl Default for ArcadeApp {
             tela: Tela::Menu,
             sair: false,
             cores: Cores::neon(),
-            powerups_ativos: [true; 8],
+            powerups_ativos: [true; 9],
         }
     }
 }
@@ -78,14 +78,15 @@ impl eframe::App for ArcadeApp {
 
         if jogar_novamente {
             let selecionados = [
+                TipoPowerUp::VelocidadeLenta,
+                TipoPowerUp::Ima,
                 TipoPowerUp::Multibola,
                 TipoPowerUp::RaqueteLarga,
-                TipoPowerUp::VelocidadeLenta,
-                TipoPowerUp::VidaExtra,
-                TipoPowerUp::BolaDestruidora,
-                TipoPowerUp::Canhao,
-                TipoPowerUp::RaquetePequena,
-                TipoPowerUp::Ima,
+                TipoPowerUp::Torch,
+                TipoPowerUp::Laser,
+                TipoPowerUp::SmartBomb,
+                TipoPowerUp::Missile,
+                TipoPowerUp::ForceField,
             ]
             .into_iter()
             .zip(self.powerups_ativos.iter())
@@ -118,7 +119,7 @@ fn desenhar_menu(
     ctx: &egui::Context,
     tela: &mut Tela,
     sair: &mut bool,
-    powerups_ativos: &mut [bool; 8],
+    powerups_ativos: &mut [bool; 9],
 ) {
     widgets::adw_application_window(ctx, |ui| {
         widgets::adw_header_bar(
@@ -189,14 +190,15 @@ fn desenhar_menu(
                     }
                 });
                 ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut powerups_ativos[0], "Multibola (M)");
-                    ui.checkbox(&mut powerups_ativos[1], "Raquete larga (A)");
-                    ui.checkbox(&mut powerups_ativos[2], "Velocidade lenta (S)");
-                    ui.checkbox(&mut powerups_ativos[3], "Vida extra (V)");
-                    ui.checkbox(&mut powerups_ativos[4], "Bola destruidora (D)");
-                    ui.checkbox(&mut powerups_ativos[5], "Canhão (C)");
-                    ui.checkbox(&mut powerups_ativos[6], "Raquete pequena (R)");
-                    ui.checkbox(&mut powerups_ativos[7], "Íman");
+                    ui.checkbox(&mut powerups_ativos[0], "1 Slowdown");
+                    ui.checkbox(&mut powerups_ativos[1], "2 Magnet");
+                    ui.checkbox(&mut powerups_ativos[2], "3 Divide");
+                    ui.checkbox(&mut powerups_ativos[3], "4 Wide");
+                    ui.checkbox(&mut powerups_ativos[4], "5 Torch");
+                    ui.checkbox(&mut powerups_ativos[5], "6 Laser");
+                    ui.checkbox(&mut powerups_ativos[6], "7 Smart Bomb");
+                    ui.checkbox(&mut powerups_ativos[7], "8 Missile");
+                    ui.checkbox(&mut powerups_ativos[8], "9 Force Field");
                 });
                 ui.add_space(12.0);
                 if widgets::gtk_button_flat(ui, "Editor de níveis").clicked() {
