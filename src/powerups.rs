@@ -21,17 +21,14 @@ impl PowerUp {
         let vel_x = (*seed as f32).sin() * 40.0 - 20.0;
         *seed = seed.wrapping_mul(1103515245).wrapping_add(12345);
 
-        let _ = tipo;
-        let (letra, cor) = ('
-
         Self {
             pos,
             vel: egui::Vec2::new(vel_x, POWERUP_VELOCIDADE_QUEDA),
             tipo,
             ativo: true,
             raio: POWERUP_RAIO * 1.5,
-            letra,
-            cor,
+            letra: '$',
+            cor: egui::Color32::YELLOW,
         }
     }
 
@@ -60,7 +57,6 @@ impl PowerUp {
         let rect = egui::Rect::from_center_size(centro, egui::Vec2::splat(lado));
         let sombra = rect.translate(egui::Vec2::new(1.5, 2.0));
 
-        // Cápsula arcade: quadrado colorido com a letra do poder.
         painter.rect_filled(
             sombra,
             2.0,
@@ -87,7 +83,6 @@ impl PowerUp {
             return false;
         }
 
-        // Colisão círculo/rectângulo: toda a largura da raquete pode apanhar a cápsula.
         let ponto_proximo = egui::Pos2::new(
             self.pos.x.clamp(paddle.rect.left(), paddle.rect.right()),
             self.pos.y.clamp(paddle.rect.top(), paddle.rect.bottom()),
@@ -95,7 +90,6 @@ impl PowerUp {
         (self.pos - ponto_proximo).length_sq() <= self.raio * self.raio
     }
 }
-
 
 pub struct PowerUps {
     pub items: Vec<PowerUp>,
