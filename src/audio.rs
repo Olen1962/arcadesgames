@@ -59,6 +59,8 @@ impl Beeper {
 
         if let Some(sink) = &self.sink {
             if let Ok(sink) = sink.lock() {
+                // O efeito mais recente substitui sons antigos ainda em reprodução/fila.
+                sink.clear();
                 sink.append(fonte);
             }
         }
