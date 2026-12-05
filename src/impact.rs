@@ -386,6 +386,7 @@ impl ImpactGame {
 
         if let Some((p_idx, t_idx)) = proj_tijolo {
             self.projeteis[p_idx].ativo = false;
+            self.audio.bip_colisao_tijolo();
             if self.tijolos.bricks[t_idx].vida > 1 {
                 self.tijolos.bricks[t_idx].vida -= 1;
                 self.pontuacao += 5;
@@ -739,7 +740,10 @@ impl ImpactGame {
         let jogo_h = ALTURA_JOGO;
         let centro_x = origem.x + area_disponivel.width() * 0.5;
         let centro_y = origem.y + area_disponivel.height() * 0.5;
-        let campo_min = egui::Pos2::new(centro_x - jogo_w * 0.5, centro_y - jogo_h * 0.5);
+        let largura_painel = 72.0;
+        let intervalo_painel = 12.0;
+        let largura_completa = jogo_w + intervalo_painel + largura_painel;
+        let campo_min = egui::Pos2::new(centro_x - largura_completa * 0.5, centro_y - jogo_h * 0.5);
         let campo = egui::Rect::from_min_size(campo_min, egui::Vec2::new(jogo_w, jogo_h));
 
         // Moldura ranhurada
@@ -886,26 +890,80 @@ impl ImpactGame {
             );
         }
 
-        // Teclas 1-9: graus desbloqueados conforme o saldo actual de tokens.
+        // Evolução dos poderes: painel exterior à direita do campo.
         let graus = [
-            TipoPowerUp::VelocidadeLenta, TipoPowerUp::Ima, TipoPowerUp::Multibola,
-            TipoPowerUp::RaqueteLarga, TipoPowerUp::Torch, TipoPowerUp::Laser,
-            TipoPowerUp::SmartBomb, TipoPowerUp::Missile, TipoPowerUp::ForceField,
+            (TipoPowerUp::VelocidadeLenta, "◷", "LENTO"),
+            (TipoPowerUp::Ima, "∩", "ÍMAN"),
+            (TipoPowerUp::Multibola, "●●", "3 BOLAS"),
+            (TipoPowerUp::RaqueteLarga, "↔", "RAQUETE"),
+            (TipoPowerUp::Torch, "✦", "FOGO"),
+            (TipoPowerUp::Laser, "ϟ", "LASER"),
+            (TipoPowerUp::SmartBomb, "✹", "BOMBA"),
+            (TipoPowerUp::Missile, "➤", "MÍSSIL"),
+            (TipoPowerUp::ForceField, "◉", "ESCUDO"),
         ];
-        let inicio_graus = campo.center().x - 9.0 * 15.0;
-        for (idx, tipo) in graus.iter().enumerate() {
+        let painel_x = campo.right() + intervalo_painel;
+        let painel_topo = campo.top() + 42.0;
+        painter.text(
+            egui::Pos2::new(painel_x + largura_painel * 0.5, painel_topo - 24.0),
+            egui::Align2::CENTER_CENTER,
+            "PODERES",
+            egui::FontId::new(11.0, egui::FontFamily::Proportional),
+            egui::Color32::from_rgb(0x9A, 0x99, 0x9E),
+        );
+
+        for (idx, (tipo, icone, nome)) in graus.iter().enumerate() {
             let grau = idx as u32 + 1;
             let disponivel = self.tokens >= grau && self.powerup_habilitado(*tipo);
+            let y = painel_topo + idx as f32 * 48.0;
             let rect = egui::Rect::from_min_size(
-                egui::Pos2::new(inicio_graus + idx as f32 * 30.0, campo_min.y - 23.0),
-                egui::Vec2::new(25.0, 19.0),
+                egui::Pos2::new(painel_x + 8.0, y),
+                egui::Vec2::new(56.0, 40.0),
             );
-            let cor = if disponivel { egui::Color32::from_rgb(0x20, 0xA0, 0x65) }
-                else { egui::Color32::from_rgb(0x45, 0x45, 0x50) };
-            painter.rect_filled(rect, 3.0, cor);
-            painter.rect_stroke(rect, 3.0, egui::Stroke::new(1.0, cor), egui::StrokeKind::Inside);
-            painter.text(rect.center(), egui::Align2::CENTER_CENTER, grau.to_string(),
-                egui::FontId::new(12.0, egui::FontFamily::Monospace), egui::Color32::WHITE);
+            let cor = match tipo {
+                TipoPowerUp::VelocidadeLenta => egui::Color32::from_rgb(0x78, 0xAE, 0xED),
+                TipoPowerUp::Ima => egui::Color32::from_rgb(0x00, 0xD9, 0xFF),
+                TipoPowerUp::Multibola => egui::Color32::from_rgb(0xFF, 0xE4, 0x5C),
+                TipoPowerUp::RaqueteLarga => egui::Color32::from_rgb(0x2E, 0xC2, 0x7E),
+                TipoPowerUp::Torch => egui::Color32::YELLOW,
+                TipoPowerUp::Laser => egui::Color32::LIGHT_RED,
+                TipoPowerUp::SmartBomb => egui::Color32::from_rgb(0xFF, 0x80, 0x00),
+                TipoPowerUp::Missile => egui::Color32::from_rgb(0xFF, 0xA0, 0x30),
+                TipoPowerUp::ForceField => egui::Color32::LIGHT_BLUE,
+                _ => egui::Color32::WHITE,
+            };
+            let fundo = if disponivel {
+                cor.linear_multiply(0.28)
+            } else {
+                egui::Color32::from_rgb(0x30, 0x30, 0x39)
+            };
+            painter.rect_filled(rect, 5.0, fundo);
+            painter.rect_stroke(
+                rect, 5.0,
+                egui::Stroke::new(1.2, if disponivel { cor } else { egui::Color32::from_gray(75) }),
+                egui::StrokeKind::Inside,
+            );
+            painter.text(
+                egui::Pos2::new(rect.left() + 4.0, rect.top() + 2.0),
+                egui::Align2::LEFT_TOP,
+                grau.to_string(),
+                egui::FontId::new(10.0, egui::FontFamily::Monospace),
+                egui::Color32::WHITE,
+            );
+            painter.text(
+                egui::Pos2::new(rect.center().x, rect.top() + 17.0),
+                egui::Align2::CENTER_CENTER,
+                *icone,
+                egui::FontId::new(22.0, egui::FontFamily::Proportional),
+                if disponivel { cor } else { egui::Color32::from_gray(105) },
+            );
+            painter.text(
+                egui::Pos2::new(rect.center().x, rect.bottom() - 5.0),
+                egui::Align2::CENTER_BOTTOM,
+                *nome,
+                egui::FontId::new(7.5, egui::FontFamily::Proportional),
+                if disponivel { egui::Color32::WHITE } else { egui::Color32::from_gray(110) },
+            );
         }
 
         // Indicadores de power-ups ativos (topo direito)
