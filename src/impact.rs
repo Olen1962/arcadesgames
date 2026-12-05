@@ -88,6 +88,7 @@ pub struct ImpactGame {
     pub sair_para_menu: bool,
     pub seed: u32,
     tempo_ultimo_disparo: f32,
+    aguarda_limpeza_nivel: bool,
 }
 
 impl ImpactGame {
@@ -114,6 +115,7 @@ impl ImpactGame {
             sair_para_menu: false,
             seed: 12345,
             tempo_ultimo_disparo: 0.0,
+            aguarda_limpeza_nivel: false,
         };
         jogo
     }
@@ -251,6 +253,29 @@ impl ImpactGame {
         if self.aguarda_continuar {
             if input.key_pressed(egui::Key::Space) || input.key_pressed(egui::Key::Enter) {
                 self.aguarda_continuar = false;
+            }
+            return;
+        }
+
+        // Depois de destruir os tijolos, deixar as cápsulas que já caíam
+        // sair completamente do campo antes de preparar o nível seguinte.
+        if self.aguarda_limpeza_nivel {
+            self.power_ups.atualizar_todos(dt);
+            self.power_ups.limpar_fora_ecra();
+
+            if self.power_ups.items.is_empty() {
+                self.nivel += 1;
+                self.tijolos = Bricks::novo_nivel(self.nivel);
+                self.inimigos = Inimigos::novo_nivel_1(self.nivel);
+                self.bolas = vec![Ball::novo()];
+                self.poderes_ativos.clear();
+                self.paddle.set_largura(RAQUETE_LARGURA_BASE);
+                self.projeteis.clear();
+                self.tempo_ultimo_disparo = 0.0;
+                self.aguarda_limpeza_nivel = false;
+                self.audio.parar_todos();
+                self.audio.bip_nivel_completo();
+                self.aguarda_continuar = true;
             }
             return;
         }
@@ -623,20 +648,14 @@ impl ImpactGame {
             self.audio.bip_powerup();
         }
 
-        // ---------- NÍVEL COMPLETO ----------
+        // ---------- INÍCIO DA LIMPEZA ENTRE NÍVEIS ----------
         if self.tijolos.todos_destruidos_ou_indestrutiveis() {
-            self.nivel += 1;
-            self.tijolos = Bricks::novo_nivel(self.nivel);
-            self.inimigos = Inimigos::novo_nivel_1(self.nivel);
-            self.bolas = vec![Ball::novo()];
-            // Cada nível começa sem os poderes do nível anterior.
+            self.aguarda_limpeza_nivel = true;
+            self.bolas.clear();
+            self.inimigos.items.clear();
+            self.projeteis.clear();
             self.poderes_ativos.clear();
             self.paddle.set_largura(RAQUETE_LARGURA_BASE);
-            self.projeteis.clear();
-            self.tempo_ultimo_disparo = 0.0;
-            self.audio.parar_todos();
-            self.audio.bip_nivel_completo();
-            self.aguarda_continuar = true;
         }
 
         self.power_ups.limpar_fora_ecra();
