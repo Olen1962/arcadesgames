@@ -269,11 +269,6 @@ impl ImpactGame {
         if input.key_pressed(egui::Key::P) {
             self.pausado = !self.pausado;
         }
-        for (grau, tecla) in [
-            (1, egui::Key::Num1), (2, egui::Key::Num2), (3, egui::Key::Num3),
-            (4, egui::Key::Num4), (5, egui::Key::Num5), (6, egui::Key::Num6),
-            (7, egui::Key::Num7), (8, egui::Key::Num8), (9, egui::Key::Num9),
-        ] { if input.key_pressed(tecla) { self.usar_grau(grau); } }
 
          if self.tempo_ultimo_disparo > 0.0 {
             self.tempo_ultimo_disparo = (self.tempo_ultimo_disparo - dt).max(0.0);
@@ -324,6 +319,13 @@ impl ImpactGame {
         if self.pausado {
             return;
         }
+
+        for (grau, tecla) in [
+            (1, egui::Key::Num1), (2, egui::Key::Num2), (3, egui::Key::Num3),
+            (4, egui::Key::Num4), (5, egui::Key::Num5), (6, egui::Key::Num6),
+            (7, egui::Key::Num7), (8, egui::Key::Num8), (9, egui::Key::Num9),
+        ] { if input.key_pressed(tecla) { self.usar_grau(grau); } }
+
 
         let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao) || self.tem_poder(TipoPowerUp::Laser);
         let torch_ativo = self.tem_poder(TipoPowerUp::Torch);
@@ -884,8 +886,30 @@ impl ImpactGame {
             );
         }
 
+        // Teclas 1-9: graus desbloqueados conforme o saldo actual de tokens.
+        let graus = [
+            TipoPowerUp::VelocidadeLenta, TipoPowerUp::Ima, TipoPowerUp::Multibola,
+            TipoPowerUp::RaqueteLarga, TipoPowerUp::Torch, TipoPowerUp::Laser,
+            TipoPowerUp::SmartBomb, TipoPowerUp::Missile, TipoPowerUp::ForceField,
+        ];
+        let inicio_graus = campo.center().x - 9.0 * 15.0;
+        for (idx, tipo) in graus.iter().enumerate() {
+            let grau = idx as u32 + 1;
+            let disponivel = self.tokens >= grau && self.powerup_habilitado(*tipo);
+            let rect = egui::Rect::from_min_size(
+                egui::Pos2::new(inicio_graus + idx as f32 * 30.0, campo_min.y - 23.0),
+                egui::Vec2::new(25.0, 19.0),
+            );
+            let cor = if disponivel { egui::Color32::from_rgb(0x20, 0xA0, 0x65) }
+                else { egui::Color32::from_rgb(0x45, 0x45, 0x50) };
+            painter.rect_filled(rect, 3.0, cor);
+            painter.rect_stroke(rect, 3.0, egui::Stroke::new(1.0, cor), egui::StrokeKind::Inside);
+            painter.text(rect.center(), egui::Align2::CENTER_CENTER, grau.to_string(),
+                egui::FontId::new(12.0, egui::FontFamily::Monospace), egui::Color32::WHITE);
+        }
+
         // Indicadores de power-ups ativos (topo direito)
-        let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao);
+        let canhao_ativo = self.tem_poder(TipoPowerUp::Canhao) || self.tem_poder(TipoPowerUp::Laser);
         let mut indicador_x = campo_min.x + jogo_w - 10.0;
         for poder in self.poderes_ativos.iter() {
             let letra = match poder.tipo {
