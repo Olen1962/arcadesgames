@@ -509,6 +509,7 @@ impl ImpactGame {
                 }
 
                 if let Some(ti) = tijolo_hit {
+                    self.audio.bip_colisao_tijolo();
                     let tijolo = &self.tijolos.bricks[ti];
 
                     if bola_destruidora_ativa {
@@ -932,17 +933,15 @@ impl ImpactGame {
                 TipoPowerUp::ForceField => egui::Color32::LIGHT_BLUE,
                 _ => egui::Color32::WHITE,
             };
-            let fundo = if disponivel {
-                cor.linear_multiply(0.28)
-            } else {
-                egui::Color32::from_rgb(0x30, 0x30, 0x39)
-            };
-            painter.rect_filled(rect, 5.0, fundo);
-            painter.rect_stroke(
-                rect, 5.0,
-                egui::Stroke::new(1.2, if disponivel { cor } else { egui::Color32::from_gray(75) }),
-                egui::StrokeKind::Inside,
-            );
+            // Símbolos neon sem preenchimento; alternam de forma decorativa.
+            let tempo = ui.ctx().input(|i| i.time);
+            let ciclo = (tempo / 0.42) as u64;
+            let formas = ["△", "◇", "⬡", "⌖", "✧", "⌁", "▽"];
+            let mistura = ciclo
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add((idx as u64 + 1).wrapping_mul(1442695040888963407));
+            let forma = formas[(mistura as usize) % formas.len()];
+            let cor_icone = if disponivel { cor } else { egui::Color32::from_gray(105) };
             painter.text(
                 egui::Pos2::new(rect.left() + 4.0, rect.top() + 2.0),
                 egui::Align2::LEFT_TOP,
@@ -953,9 +952,9 @@ impl ImpactGame {
             painter.text(
                 egui::Pos2::new(rect.center().x, rect.top() + 17.0),
                 egui::Align2::CENTER_CENTER,
-                *icone,
-                egui::FontId::new(22.0, egui::FontFamily::Proportional),
-                if disponivel { cor } else { egui::Color32::from_gray(105) },
+                forma,
+                egui::FontId::new(25.0, egui::FontFamily::Proportional),
+                cor_icone,
             );
             painter.text(
                 egui::Pos2::new(rect.center().x, rect.bottom() - 5.0),
