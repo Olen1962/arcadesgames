@@ -246,7 +246,7 @@ impl SpaceInvaders {
         if change { self.invader_dir*=-1.0; for inv in &mut self.invaders {inv.y+=15.0;} }
         if bottom {
             self.lives-=1;
-            if self.lives<=0 { self.game_over=true; self.save_record(); audio.tocar("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
+            if self.lives<=0 { self.game_over=true; self.save_record(); self.efeito("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
             else { self.reset_wave(); self.invader_speed+=10.0; }
         }
         for inv in &mut self.invaders { if inv.alive {inv.x+=self.invader_dir*self.invader_speed*dt;} }
