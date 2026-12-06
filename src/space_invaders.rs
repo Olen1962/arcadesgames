@@ -1,6 +1,17 @@
 //! Space Invaders adaptado ao motor egui/eframe do Arcade-Games.
 
-use crate::audio::Beeper;
+use crate::audio::WavAudio;
+
+const WAVS: [&str; 8] = [
+    "mixkit-laser-gun-shot-3110.wav",
+    "mixkit-space-plasma-shot-3002.wav",
+    "mixkit-boss-fight-arcade-232.wav",
+    "mixkit-chamber-bot-mech-screech-3214.wav",
+    "mixkit-negative-game-notification-249.wav",
+    "mixkit-negative-game-notification-249(1).wav",
+    "mixkit-space-deploy-whizz-3003(1).wav",
+    "mixkit-arcade-space-shooter-dead-notification-272(1).wav",
+];
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Vec2};
 
 const W: f32 = 800.0;
@@ -88,7 +99,7 @@ pub struct SpaceInvaders {
     ufo: Ufo, ufo_timer: f32, rng: Rng,
     god_mode: bool, paused: bool, game_over: bool, new_record: bool,
     konami_idx: usize, typed: String, message: Option<(String, f32)>,
-    color_timer: f32, audio: Beeper, pub sair_para_menu: bool,
+    color_timer: f32, audio: WavAudio, pub sair_para_menu: bool,
 }
 
 impl SpaceInvaders {
@@ -122,7 +133,7 @@ impl SpaceInvaders {
         let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string());
     }
     fn set_message(&mut self, text:&str, seconds:f32) { self.message=Some((text.to_string(),seconds)); }
-    fn sound(&self, hz:f32, ms:f32, volume:f32) { self.audio.bip(hz,ms/1000.0,volume); }
+    fn efeito(&self, ficheiro:&str, ms:u64, volume:f32) { self.audio.tocar(ficheiro,ms,volume); }
 
     fn restart(&mut self) {
         self.score=0; self.lives=3; self.level=1; self.player_x=378.0;
@@ -177,7 +188,7 @@ impl SpaceInvaders {
         for (key,mods) in pressed.iter().copied() {
             if key==egui::Key::Space && !self.game_over && !self.paused {
                 self.lasers.push(Shot{x:self.player_x+20.0,y:self.player_y,active:true});
-                self.sound(880.0,65.0,0.22);
+                self.efeito("mixkit-laser-gun-shot-3110.wav", 180, 0.42);
             }
             if mods.ctrl && key==egui::Key::P { self.paused=!self.paused; }
             if mods.ctrl && key==egui::Key::G {
@@ -187,7 +198,7 @@ impl SpaceInvaders {
             if mods.ctrl && key==egui::Key::K && !self.game_over && !self.paused {
                 let mut killed=0;
                 for inv in &mut self.invaders { if inv.alive { inv.alive=false; killed+=1; } }
-                self.score+=killed*50; self.set_message("LIMPEZA TOTAL!",3.0); self.sound(180.0,250.0,0.25);
+                self.score+=killed*50; self.set_message("LIMPEZA TOTAL!",3.0); self.efeito("mixkit-negative-game-notification-249.wav", 420, 0.55);
             }
             if mods.ctrl && key==egui::Key::Minus && self.lives>1 { self.lives-=1; }
             if mods.ctrl && key==egui::Key::Plus { self.lives+=1; }
@@ -198,7 +209,7 @@ impl SpaceInvaders {
                 self.konami_idx+=1;
                 if self.konami_idx==keys.len() {
                     self.konami_idx=0; self.god_mode=true; self.lives+=30;
-                    self.set_message("CODIGO KONAMI! +30 VIDAS",4.0); self.sound(660.0,250.0,0.25);
+                    self.set_message("CODIGO KONAMI! +30 VIDAS",4.0); self.efeito("mixkit-space-deploy-whizz-3003(1).wav", 420, 0.55);
                 }
             } else { self.konami_idx=if key==keys[0]{1}else{0}; }
 
@@ -207,7 +218,7 @@ impl SpaceInvaders {
                 if self.typed.ends_with("IDKFA") {
                     self.typed.clear(); self.god_mode=true; self.lives=99;
                     for inv in &mut self.invaders { inv.alive=false; }
-                    self.set_message("IDKFA! TUDO LIBERADO",4.0); self.sound(720.0,300.0,0.25);
+                    self.set_message("IDKFA! TUDO LIBERADO",4.0); self.efeito("mixkit-boss-fight-arcade-232.wav", 650, 0.48);
                 }
                 if self.typed.ends_with("FREEBSD") {
                     self.typed.clear(); self.set_message("POWERED BY FREEBSD + RUST",5.0);
@@ -235,7 +246,7 @@ impl SpaceInvaders {
         if change { self.invader_dir*=-1.0; for inv in &mut self.invaders {inv.y+=15.0;} }
         if bottom {
             self.lives-=1;
-            if self.lives<=0 { self.game_over=true; self.save_record(); self.sound(110.0,600.0,0.3); }
+            if self.lives<=0 { self.game_over=true; self.save_record(); self.efeito("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
             else { self.reset_wave(); self.invader_speed+=10.0; }
         }
         for inv in &mut self.invaders { if inv.alive {inv.x+=self.invader_dir*self.invader_speed*dt;} }
@@ -245,7 +256,7 @@ impl SpaceInvaders {
             if self.ufo_timer<=0.0 {
                 self.ufo.active=true; self.ufo.dir=if self.rng.next()%2==0{1.0}else{-1.0};
                 self.ufo.x=if self.ufo.dir>0.0{-70.0}else{806.0};
-                self.ufo_timer=15.0+(self.rng.next()%10) as f32; self.sound(520.0,120.0,0.18);
+                self.ufo_timer=15.0+(self.rng.next()%10) as f32; self.efeito("mixkit-boss-fight-arcade-232.wav", 650, 0.38);
             }
         } else {
             self.ufo.x+=self.ufo.dir*130.0*dt;
@@ -270,8 +281,8 @@ impl SpaceInvaders {
             for shot in &mut self.enemy_lasers {
                 if shot.active && shot.x+4.0>self.player_x && shot.x<self.player_x+44.0 &&
                    shot.y+12.0>self.player_y && shot.y<self.player_y+32.0 {
-                    shot.active=false; self.lives-=1; self.audio.bip(150.0,0.18,0.25);
-                    if self.lives<=0 { self.game_over=true; self.new_record=self.score>self.hi_score; self.hi_score=self.hi_score.max(self.score); let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string()); self.audio.bip(100.0,0.6,0.3); }
+                    shot.active=false; self.lives-=1; self.efeito("mixkit-arcade-space-shooter-dead-notification-272(1).wav", 700, 0.48);
+                    if self.lives<=0 { self.game_over=true; self.new_record=self.score>self.hi_score; self.hi_score=self.hi_score.max(self.score); let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string()); self.efeito("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
                 }
             }
         }
@@ -283,7 +294,7 @@ impl SpaceInvaders {
                     shot.y+12.0>48.0 && shot.y<76.0 {
                     shot.active=false; self.ufo.active=false;
                     let points=[50,100,150,200,300][self.rng.below(5)]; self.score+=points;
-                    self.message=Some((format!("OVNI! +{}",points),3.0)); self.audio.bip(950.0,0.22,0.25); break;
+                    self.message=Some((format!("OVNI! +{}",points),3.0)); self.efeito("mixkit-chamber-bot-mech-screech-3214.wav", 500, 0.42); break;
                 }
             }
         }
@@ -292,7 +303,7 @@ impl SpaceInvaders {
             for inv in &mut self.invaders {
                 if inv.alive && shot.x+4.0>inv.x && shot.x<inv.x+44.0 &&
                    shot.y+12.0>inv.y && shot.y<inv.y+32.0 {
-                    inv.alive=false; shot.active=false; self.score+=100; self.audio.bip(260.0,0.09,0.25);
+                    inv.alive=false; shot.active=false; self.score+=100; self.efeito("mixkit-space-plasma-shot-3002.wav", 240, 0.30);
                     if self.score==666 {self.message=Some(("666 - O NUMERO DA BESTA!".to_string(),4.0));}
                     break;
                 }
@@ -301,7 +312,7 @@ impl SpaceInvaders {
         self.lasers.retain(|s|s.active);
         if self.invaders.iter().all(|v|!v.alive) {
             self.level+=1; self.reset_wave(); self.invader_speed=50.0+(self.level-1) as f32*15.0;
-            self.sound(740.0,280.0,0.25);
+            self.efeito("mixkit-negative-game-notification-249(1).wav", 520, 0.45);
         }
         if self.score>self.hi_score {self.hi_score=self.score;self.new_record=true;let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string());}
     }
