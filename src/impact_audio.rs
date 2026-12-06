@@ -1,10 +1,6 @@
-//! Efeitos sonoros do jogo Impact!, com ficheiros WAV externos em assets/.
+//! Efeitos sonoros do jogo Impact!, usando o gestor WAV comum.
 
-use crate::audio::Beeper;
-use std::collections::HashMap;
-use std::time::Duration;
-
-const VOLUME: f32 = 0.65;
+use crate::audio::WavAudio;
 
 const FICHEIROS: [&str; 6] = [
     "mixkit-space-deploy-whizz-3003.wav",
@@ -15,87 +11,27 @@ const FICHEIROS: [&str; 6] = [
     "mixkit-arcade-fast-game-over-233.wav",
 ];
 
-type Amostras = (u16, u32, Vec<f32>);
-
 pub struct ImpactAudio {
-    beeper: Beeper,
-    efeitos: HashMap<&'static str, Amostras>,
+    audio: WavAudio,
 }
 
 impl ImpactAudio {
     pub fn novo() -> Self {
-        let efeitos: HashMap<&'static str, Amostras> = FICHEIROS
-            .iter()
-            .filter_map(|nome| {
-                let caminho = format!("{}/assets/{}", env!("CARGO_MANIFEST_DIR"), nome);
-                Beeper::carregar_ficheiro(&caminho)
-                    .map(|amostras| (*nome, amostras))
-            })
-            .collect();
-
-        eprintln!(
-            "[AUDIO] Impact!: {}/{} efeitos WAV carregados.",
-            efeitos.len(),
-            FICHEIROS.len()
-        );
-
-        Self {
-            beeper: Beeper::novo(),
-            efeitos,
-        }
+        Self { audio: WavAudio::novo("Impact!", &FICHEIROS) }
     }
 
     fn efeito(&self, ficheiro: &str, max_ms: u64) {
-        if let Some((canais, taxa, amostras)) = self.efeitos.get(ficheiro) {
-            self.beeper.tocar_amostras(
-                *canais,
-                *taxa,
-                amostras,
-                VOLUME,
-                Duration::from_millis(max_ms),
-            );
-        }
+        self.audio.tocar(ficheiro, max_ms, 0.65);
     }
 
-    /// Interrompe os efeitos anteriores na transição de nível.
-    pub fn parar_todos(&self) {
-        self.beeper.parar_todos();
-    }
-
-    /// Disparo / lançamento da bola.
-    pub fn bip_lancar_bola(&self) {
-        self.efeito("mixkit-space-deploy-whizz-3003.wav", 420);
-    }
-
-    /// Impacto da bola num tijolo.
-    pub fn bip_colisao_tijolo(&self) {
-        self.efeito("mixkit-electro-hit-3203.wav", 150);
-    }
-
-    /// Impacto da bola na raquete.
-    pub fn bip_colisao_paddle(&self) {
-        self.efeito("mixkit-space-shot-whoosh-3001.wav", 180);
-    }
-
-    /// Recolha de power-up.
-    pub fn bip_powerup(&self) {
-        self.efeito("mixkit-space-coin-win-notification-271.wav", 510);
-    }
-
-    /// Perda de vida.
-    pub fn bip_vida_perdida(&self) {
-        self.efeito("mixkit-arcade-space-shooter-dead-notification-272.wav", 940);
-    }
-
-    /// Fim do jogo.
-    pub fn bip_fim_jogo(&self) {
-        self.efeito("mixkit-arcade-fast-game-over-233.wav", 730);
-    }
-
-    /// Conclusão de nível.
-    pub fn bip_nivel_completo(&self) {
-        self.efeito("mixkit-space-coin-win-notification-271.wav", 510);
-    }
+    pub fn parar_todos(&self) { self.audio.parar_todos(); }
+    pub fn bip_lancar_bola(&self) { self.efeito("mixkit-space-deploy-whizz-3003.wav", 420); }
+    pub fn bip_colisao_tijolo(&self) { self.efeito("mixkit-electro-hit-3203.wav", 150); }
+    pub fn bip_colisao_paddle(&self) { self.efeito("mixkit-space-shot-whoosh-3001.wav", 180); }
+    pub fn bip_powerup(&self) { self.efeito("mixkit-space-coin-win-notification-271.wav", 510); }
+    pub fn bip_vida_perdida(&self) { self.efeito("mixkit-arcade-space-shooter-dead-notification-272.wav", 940); }
+    pub fn bip_fim_jogo(&self) { self.efeito("mixkit-arcade-fast-game-over-233.wav", 730); }
+    pub fn bip_nivel_completo(&self) { self.efeito("mixkit-space-coin-win-notification-271.wav", 510); }
 }
 
 impl Default for ImpactAudio {
