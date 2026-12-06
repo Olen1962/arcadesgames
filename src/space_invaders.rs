@@ -283,7 +283,7 @@ impl SpaceInvaders {
                 if shot.active && shot.x+4.0>self.player_x && shot.x<self.player_x+44.0 &&
                    shot.y+12.0>self.player_y && shot.y<self.player_y+32.0 {
                     shot.active=false; self.lives-=1; audio.tocar("mixkit-arcade-space-shooter-dead-notification-272(1).wav", 700, 0.48);
-                    if self.lives<=0 { self.game_over=true; self.new_record=self.score>self.hi_score; self.hi_score=self.hi_score.max(self.score); let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string()); self.efeito("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
+                    if self.lives<=0 { self.game_over=true; self.new_record=self.score>self.hi_score; self.hi_score=self.hi_score.max(self.score); let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string()); audio.tocar("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
                 }
             }
         }
