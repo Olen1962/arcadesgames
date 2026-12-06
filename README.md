@@ -2,7 +2,7 @@
 
 Coleção de jogos de arcade em Rust + `egui`/`eframe`, com interface visual no estilo **GTK4 / Libadwaita** (Adwaita), testada em **FreeBSD + XFCE**.
 
-## Primeiro jogo: Impact!
+## Jogos disponíveis\n\n### Impact!\n
 
 Clone do jogo **Impact!** (1988, ZX Spectrum 48K), publicado pela **Audiogenic Software Ltd** e criado por **Steven Tucker e DL**. Estilo *Breakout* / *Arkanoid*:
 
@@ -12,7 +12,7 @@ Clone do jogo **Impact!** (1988, ZX Spectrum 48K), publicado pela **Audiogenic S
 - Power-ups: raquete larga/pequena, velocidade lenta, vida extra, multibola.
 - Editor de níveis (previsto).
 
-## Requisitos
+### Space Invaders\n\nAdaptação do clássico arcade de 1978 para o motor `egui`/`eframe` do projecto, sem SDL2. Inclui vagas de invasores, escudos destrutíveis, OVNI, disparos, níveis progressivos, recorde persistente, modo de pausa e códigos secretos.\n\n## Requisitos
 
 - Rust (cargo/rustc) instalado
 - FreeBSD (ou Linux) com `egui`/`eframe` a funcionar
