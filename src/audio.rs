@@ -146,3 +146,35 @@ impl Source for AmostrasFonte {
         Some(Duration::from_secs_f32(self.amostras.len() as f32 / self.taxa as f32))
     }
 }
+
+
+/// Gestor reutilizável de efeitos WAV pré-carregados.
+pub struct WavAudio {
+    beeper: Beeper,
+    efeitos: std::collections::HashMap<&'static str, (u16, u32, Vec<f32>)>,
+}
+
+impl WavAudio {
+    pub fn novo(jogo: &str, ficheiros: &[&'static str]) -> Self {
+        let efeitos = ficheiros.iter().filter_map(|nome| {
+            let caminho = format!("{}/assets/{}", env!("CARGO_MANIFEST_DIR"), nome);
+            Beeper::carregar_ficheiro(&caminho).map(|amostras| (*nome, amostras))
+        }).collect::<std::collections::HashMap<_, _>>();
+
+        eprintln!("[AUDIO] {jogo}: {}/{} efeitos WAV carregados.", efeitos.len(), ficheiros.len());
+        Self { beeper: Beeper::novo(), efeitos }
+    }
+
+    pub fn tocar(&self, ficheiro: &str, max_ms: u64, volume: f32) {
+        if let Some((canais, taxa, amostras)) = self.efeitos.get(ficheiro) {
+            self.beeper.tocar_amostras(
+                *canais, *taxa, amostras, volume,
+                Duration::from_millis(max_ms),
+            );
+        }
+    }
+
+    pub fn parar_todos(&self) {
+        self.beeper.parar_todos();
+    }
+}
