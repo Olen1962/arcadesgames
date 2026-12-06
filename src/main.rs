@@ -48,7 +48,7 @@ impl eframe::App for ArcadeApp {
         }
 
         let input = ctx.input(|i| i.clone());
-        if matches!(self.tela, Tela::Menu)
+        if matches!(&self.tela, Tela::Menu)
             && (input.key_pressed(egui::Key::Escape) || input.key_pressed(egui::Key::Q))
         {
             self.sair = true;
