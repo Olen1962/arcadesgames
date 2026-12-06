@@ -303,7 +303,7 @@ impl SpaceInvaders {
             self.level+=1; self.reset_wave(); self.invader_speed=50.0+(self.level-1) as f32*15.0;
             self.sound(740.0,280.0,0.25);
         }
-        if self.score>self.hi_score {self.hi_score=self.score;let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string());}
+        if self.score>self.hi_score {self.hi_score=self.score;self.new_record=true;let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string());}
     }
 
     pub fn desenhar(&self, ui:&mut egui::Ui) {
