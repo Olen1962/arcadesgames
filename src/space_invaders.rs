@@ -2,7 +2,6 @@
 
 use crate::audio::Beeper;
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Vec2};
-use std::time::Duration;
 
 const W: f32 = 800.0;
 const H: f32 = 600.0;
@@ -89,7 +88,7 @@ pub struct SpaceInvaders {
     ufo: Ufo, ufo_timer: f32, rng: Rng,
     god_mode: bool, paused: bool, game_over: bool, new_record: bool,
     konami_idx: usize, typed: String, message: Option<(String, f32)>,
-    color_timer: f32, audio: Beeper, sair_para_menu: bool,
+    color_timer: f32, audio: Beeper, pub sair_para_menu: bool,
 }
 
 impl SpaceInvaders {
@@ -271,8 +270,8 @@ impl SpaceInvaders {
             for shot in &mut self.enemy_lasers {
                 if shot.active && shot.x+4.0>self.player_x && shot.x<self.player_x+44.0 &&
                    shot.y+12.0>self.player_y && shot.y<self.player_y+32.0 {
-                    shot.active=false; self.lives-=1; self.sound(150.0,180.0,0.25);
-                    if self.lives<=0 {self.game_over=true;self.save_record();self.sound(100.0,600.0,0.3);}
+                    shot.active=false; self.lives-=1; self.audio.bip(150.0,0.18,0.25);
+                    if self.lives<=0 { self.game_over=true; self.new_record=self.score>self.hi_score; self.hi_score=self.hi_score.max(self.score); let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string()); self.audio.bip(100.0,0.6,0.3); }
                 }
             }
         }
@@ -284,7 +283,7 @@ impl SpaceInvaders {
                     shot.y+12.0>48.0 && shot.y<76.0 {
                     shot.active=false; self.ufo.active=false;
                     let points=[50,100,150,200,300][self.rng.below(5)]; self.score+=points;
-                    self.set_message(&format!("OVNI! +{}",points),3.0); self.sound(950.0,220.0,0.25); break;
+                    self.message=Some((format!("OVNI! +{}",points),3.0)); self.audio.bip(950.0,0.22,0.25); break;
                 }
             }
         }
@@ -293,8 +292,8 @@ impl SpaceInvaders {
             for inv in &mut self.invaders {
                 if inv.alive && shot.x+4.0>inv.x && shot.x<inv.x+44.0 &&
                    shot.y+12.0>inv.y && shot.y<inv.y+32.0 {
-                    inv.alive=false; shot.active=false; self.score+=100; self.sound(260.0,90.0,0.25);
-                    if self.score==666 {self.set_message("666 - O NUMERO DA BESTA!",4.0);}
+                    inv.alive=false; shot.active=false; self.score+=100; self.audio.bip(260.0,0.09,0.25);
+                    if self.score==666 {self.message=Some(("666 - O NUMERO DA BESTA!".to_string(),4.0));}
                     break;
                 }
             }
