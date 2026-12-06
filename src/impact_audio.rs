@@ -24,7 +24,7 @@ pub struct ImpactAudio {
 
 impl ImpactAudio {
     pub fn novo() -> Self {
-        let efeitos = FICHEIROS
+        let efeitos: HashMap<&'static str, Amostras> = FICHEIROS
             .iter()
             .filter_map(|nome| {
                 let caminho = format!("{}/assets/{}", env!("CARGO_MANIFEST_DIR"), nome);
@@ -32,6 +32,12 @@ impl ImpactAudio {
                     .map(|amostras| (*nome, amostras))
             })
             .collect();
+
+        eprintln!(
+            "[AUDIO] Impact!: {}/{} efeitos WAV carregados.",
+            efeitos.len(),
+            FICHEIROS.len()
+        );
 
         Self {
             beeper: Beeper::novo(),
