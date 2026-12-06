@@ -69,7 +69,7 @@ impl Shield {
                     let rr=row as i32+dr; let cc=col as i32+dc;
                     if rr>=0 && rr<SHIELD_H as i32 && cc>=0 && cc<SHIELD_W as i32 &&
                        (dr*dr+dc*dc) as f32<=6.25 {
-                        self.cells[rr as usize*SHIELD_W+cc as usize]=false;
+                        self.cells[(rr as usize)*SHIELD_W+(cc as usize)]=false;
                     }
                 }}
                 return true;
