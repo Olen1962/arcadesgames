@@ -149,9 +149,10 @@ impl Source for AmostrasFonte {
 
 
 /// Gestor reutilizável de efeitos WAV pré-carregados.
+#[derive(Clone)]
 pub struct WavAudio {
-    beeper: Beeper,
-    efeitos: std::collections::HashMap<&'static str, (u16, u32, Vec<f32>)>,
+    beeper: std::sync::Arc<Beeper>,
+    efeitos: std::sync::Arc<std::collections::HashMap<&'static str, (u16, u32, Vec<f32>)>>,
 }
 
 impl WavAudio {
@@ -162,7 +163,7 @@ impl WavAudio {
         }).collect::<std::collections::HashMap<_, _>>();
 
         eprintln!("[AUDIO] {jogo}: {}/{} efeitos WAV carregados.", efeitos.len(), ficheiros.len());
-        Self { beeper: Beeper::novo(), efeitos }
+        Self { beeper: std::sync::Arc::new(Beeper::novo()), efeitos: std::sync::Arc::new(efeitos) }
     }
 
     pub fn tocar(&self, ficheiro: &str, max_ms: u64, volume: f32) {
