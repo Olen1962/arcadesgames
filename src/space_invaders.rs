@@ -246,7 +246,7 @@ impl SpaceInvaders {
         if change { self.invader_dir*=-1.0; for inv in &mut self.invaders {inv.y+=15.0;} }
         if bottom {
             self.lives-=1;
-            if self.lives<=0 { self.game_over=true; self.save_record(); self.efeito("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
+            if self.lives<=0 { self.game_over=true; self.save_record(); audio.tocar("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
             else { self.reset_wave(); self.invader_speed+=10.0; }
         }
         for inv in &mut self.invaders { if inv.alive {inv.x+=self.invader_dir*self.invader_speed*dt;} }
@@ -277,11 +277,12 @@ impl SpaceInvaders {
         }
         self.enemy_lasers.retain(|s|s.active);
 
+        let audio = self.audio.clone();
         if !self.god_mode {
             for shot in &mut self.enemy_lasers {
                 if shot.active && shot.x+4.0>self.player_x && shot.x<self.player_x+44.0 &&
                    shot.y+12.0>self.player_y && shot.y<self.player_y+32.0 {
-                    shot.active=false; self.lives-=1; self.efeito("mixkit-arcade-space-shooter-dead-notification-272(1).wav", 700, 0.48);
+                    shot.active=false; self.lives-=1; audio.tocar("mixkit-arcade-space-shooter-dead-notification-272(1).wav", 700, 0.48);
                     if self.lives<=0 { self.game_over=true; self.new_record=self.score>self.hi_score; self.hi_score=self.hi_score.max(self.score); let _=std::fs::write("recorde-space-invaders.txt",self.hi_score.to_string()); self.efeito("mixkit-arcade-fast-game-over-233.wav", 900, 0.58); }
                 }
             }
@@ -303,7 +304,7 @@ impl SpaceInvaders {
             for inv in &mut self.invaders {
                 if inv.alive && shot.x+4.0>inv.x && shot.x<inv.x+44.0 &&
                    shot.y+12.0>inv.y && shot.y<inv.y+32.0 {
-                    inv.alive=false; shot.active=false; self.score+=100; self.efeito("mixkit-space-plasma-shot-3002.wav", 240, 0.30);
+                    inv.alive=false; shot.active=false; self.score+=100; audio.tocar("mixkit-space-plasma-shot-3002.wav", 240, 0.30);
                     if self.score==666 {self.message=Some(("666 - O NUMERO DA BESTA!".to_string(),4.0));}
                     break;
                 }
