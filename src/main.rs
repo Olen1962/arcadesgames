@@ -58,29 +58,31 @@ impl eframe::App for ArcadeApp {
         let mut voltar_menu = false;
         let mut jogar_novamente = false;
 
-        match &mut self.tela {
-            Tela::Menu => {
-                desenhar_menu(ctx, &mut self.tela, &mut self.sair, &mut self.powerups_ativos);
-            }
-            Tela::Jogo(jogo) => {
-                egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
-                    jogo.update(ctx, frame);
-                    jogo.desenhar(ui, &self.cores);
-                });
-                if jogo.sair_para_menu {
-                    voltar_menu = true;
-                } else if jogo.terminou && input.key_pressed(egui::Key::J) {
-                    jogar_novamente = true;
+        if matches!(&self.tela, Tela::Menu) {
+            desenhar_menu(ctx, &mut self.tela, &mut self.sair, &mut self.powerups_ativos);
+        } else {
+            match &mut self.tela {
+                Tela::Jogo(jogo) => {
+                    egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+                        jogo.update(ctx, frame);
+                        jogo.desenhar(ui, &self.cores);
+                    });
+                    if jogo.sair_para_menu {
+                        voltar_menu = true;
+                    } else if jogo.terminou && input.key_pressed(egui::Key::J) {
+                        jogar_novamente = true;
+                    }
                 }
-            }
-            Tela::SpaceInvaders(jogo) => {
-                egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
-                    jogo.update(ctx);
-                    jogo.desenhar(ui);
-                });
-                if jogo.sair_para_menu {
-                    voltar_menu = true;
+                Tela::SpaceInvaders(jogo) => {
+                    egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
+                        jogo.update(ctx);
+                        jogo.desenhar(ui);
+                    });
+                    if jogo.sair_para_menu {
+                        voltar_menu = true;
+                    }
                 }
+                Tela::Menu => {}
             }
         }
 
