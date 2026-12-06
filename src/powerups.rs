@@ -83,7 +83,7 @@ impl PowerUp {
         painter.circle_stroke(
             centro,
             self.raio * 0.22,
-            egui::Stroke::new(1.0, brilho.linear_multiply(0.75)),
+            egui::Stroke::new(1.0_f32, brilho.linear_multiply(0.75)),
         );
     }
 
