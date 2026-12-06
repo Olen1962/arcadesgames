@@ -164,7 +164,7 @@ impl Inimigo {
             ));
             for i in 0..lados { painter.line_segment([pontos[i], pontos[(i + 1) % lados]], halo); }
         }
-        let contorno = egui::Stroke::new(1.8, egui::Color32::from_rgba_unmultiplied(
+        let contorno = egui::Stroke::new(1.8_f32, egui::Color32::from_rgba_unmultiplied(
             self.cor.r(), self.cor.g(), self.cor.b(), 220,
         ));
         for i in 0..lados { painter.line_segment([pontos[i], pontos[(i + 1) % lados]], contorno); }
