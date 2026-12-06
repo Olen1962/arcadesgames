@@ -216,7 +216,7 @@ fn desenhar_menu(
 
                 egui::Frame::NONE
                     .fill(egui::Color32::from_rgb(27, 31, 43))
-                    .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(85, 65, 105)))
+                    .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(85, 65, 105)))
                     .corner_radius(egui::CornerRadius::same(16))
                     .inner_margin(egui::Margin::same(18))
                     .show(ui, |ui| {
