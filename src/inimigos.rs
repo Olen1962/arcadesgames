@@ -169,7 +169,7 @@ impl Inimigo {
         ));
         for i in 0..lados { painter.line_segment([pontos[i], pontos[(i + 1) % lados]], contorno); }
         painter.circle_filled(centro, raio * 0.22, egui::Color32::from_rgba_unmultiplied(220, 245, 255, 85));
-        painter.circle_stroke(centro, raio * 0.48, egui::Stroke::new(1.0,
+        painter.circle_stroke(centro, raio * 0.48, egui::Stroke::new(1.0_f32,
             egui::Color32::from_rgba_unmultiplied(self.cor.r(), self.cor.g(), self.cor.b(), 125),
         ));
     }
