@@ -113,7 +113,7 @@ impl SpaceInvaders {
             ufo:Ufo{x:-100.0,active:false,dir:1.0}, ufo_timer:12.0, rng:Rng::new(),
             god_mode:false, paused:false, game_over:false, new_record:false,
             konami_idx:0, typed:String::new(), message:None, color_timer:0.0,
-            audio:Beeper::novo(), sair_para_menu:false,
+            audio:WavAudio::novo("Space Invaders", &WAVS), sair_para_menu:false,
         };
         game.reset_wave();
         game
