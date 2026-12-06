@@ -954,7 +954,7 @@ impl ImpactGame {
             painter.rect_filled(rect, 5.0, fundo);
             painter.rect_stroke(
                 rect, 5.0,
-                egui::Stroke::new(1.2, if disponivel { cor } else { egui::Color32::from_gray(75) }),
+                egui::Stroke::new(1.2_f32, if disponivel { cor } else { egui::Color32::from_gray(75) }),
                 egui::StrokeKind::Inside,
             );
             painter.text(
