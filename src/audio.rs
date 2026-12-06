@@ -18,12 +18,18 @@ impl Beeper {
     pub fn novo() -> Self {
         let (stream, stream_handle) = match OutputStream::try_default() {
             Ok(result) => result,
-            Err(_) => return Self { _stream: None, sink: None, ativo: false },
+            Err(erro) => {
+                eprintln!("[AUDIO] Não foi possível abrir a saída de áudio: {erro:?}");
+                return Self { _stream: None, sink: None, ativo: false };
+            }
         };
 
         let sink = match Sink::try_new(&stream_handle) {
             Ok(s) => Some(Arc::new(Mutex::new(s))),
-            Err(_) => None,
+            Err(erro) => {
+                eprintln!("[AUDIO] Não foi possível criar o Sink: {erro:?}");
+                None
+            }
         };
 
         let ativo = sink.is_some();
@@ -32,8 +38,14 @@ impl Beeper {
 
     /// Descodifica um ficheiro uma única vez, para manter as amostras em memória.
     pub fn carregar_ficheiro(caminho: &str) -> Option<(u16, u32, Vec<f32>)> {
-        let ficheiro = File::open(caminho).ok()?;
-        let fonte = Decoder::new(BufReader::new(ficheiro)).ok()?;
+        let ficheiro = File::open(caminho).map_err(|erro| {
+            eprintln!("[AUDIO] Não foi possível abrir '{caminho}': {erro}");
+            erro
+        }).ok()?;
+        let fonte = Decoder::new(BufReader::new(ficheiro)).map_err(|erro| {
+            eprintln!("[AUDIO] Não foi possível descodificar '{caminho}': {erro}");
+            erro
+        }).ok()?;
         let canais = fonte.channels();
         let taxa = fonte.sample_rate();
         let amostras = fonte.convert_samples::<f32>().collect();
