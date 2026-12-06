@@ -72,7 +72,7 @@ impl PowerUp {
             .collect();
 
         let brilho = self.cor;
-        let stroke = egui::Stroke::new(2.2, brilho);
+        let stroke = egui::Stroke::new(2.2_f32, brilho);
         for i in 0..pontos.len() {
             painter.line_segment(
                 [pontos[i], pontos[(i + 1) % pontos.len()]],
