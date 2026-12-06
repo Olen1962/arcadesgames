@@ -27,7 +27,7 @@ impl ImpactAudio {
         let efeitos = FICHEIROS
             .iter()
             .filter_map(|nome| {
-                let caminho = format!("assets/{}", nome);
+                let caminho = format!("{}/assets/{}", env!("CARGO_MANIFEST_DIR"), nome);
                 Beeper::carregar_ficheiro(&caminho)
                     .map(|amostras| (*nome, amostras))
             })
@@ -63,12 +63,7 @@ impl ImpactAudio {
 
     /// Impacto da bola num tijolo.
     pub fn bip_colisao_tijolo(&self) {
-        if self.efeitos.contains_key("mixkit-electro-hit-3203.wav") {
-            self.efeito("mixkit-electro-hit-3203.wav", 150);
-        } else {
-            // Alternativa sintetizada quando o WAV não está disponível.
-            self.beeper.bip(185.0, 0.055, 0.38);
-        }
+        self.efeito("mixkit-electro-hit-3203.wav", 150);
     }
 
     /// Impacto da bola na raquete.
