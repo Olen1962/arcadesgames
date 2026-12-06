@@ -158,7 +158,7 @@ impl Inimigo {
             pontos.push(centro + egui::Vec2::angled(angulo) * raio * deformacao);
         }
         // Halo em camadas para dar profundidade e aspecto espectral.
-        for (expansao, alpha) in [(7.0, 18), (4.0, 30), (2.0, 48)] {
+        for (expansao, alpha) in [(7.0_f32, 18), (4.0_f32, 30), (2.0_f32, 48)] {
             let halo = egui::Stroke::new(expansao, egui::Color32::from_rgba_unmultiplied(
                 self.cor.r(), self.cor.g(), self.cor.b(), alpha,
             ));
